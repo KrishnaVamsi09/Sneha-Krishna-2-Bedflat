@@ -104,6 +104,12 @@ export function createFurnitureMaterials(tex = {}) {
     kaiserBackDecal: tex.kaiserBackLogo
       ? new THREE.MeshBasicMaterial({ map: tex.kaiserBackLogo, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, name: 'KaiserBackLogo' })
       : null,
+    tvChassis: std({ color: 0x17181c, roughness: 0.34, metalness: 0.28, name: 'TV43Chassis' }),
+    tvFrameTrim: std({ color: 0x3a3e47, roughness: 0.24, metalness: 0.78, name: 'TV43MetalTrim' }),
+    tvLedBlue: new THREE.MeshStandardMaterial({ color: 0x62beff, emissive: 0x3b9eff, emissiveIntensity: 2.2, roughness: 0.2, name: 'TVPowerLed' }),
+    tvPs5Screen: tex.tvPs5Screen
+      ? new THREE.MeshStandardMaterial({ map: tex.tvPs5Screen, emissiveMap: tex.tvPs5Screen, emissive: 0xffffff, emissiveIntensity: 0.78, color: 0xffffff, roughness: 0.08, metalness: 0.04, name: 'TVPs5Screen' })
+      : new THREE.MeshStandardMaterial({ color: 0x0b2a78, emissive: 0x0a256b, emissiveIntensity: 0.5, roughness: 0.08, metalness: 0.04, name: 'TVPs5Screen' }),
     ...decorMaterials(),
   };
 }
@@ -1317,9 +1323,10 @@ function rollingWhiteboard(g, F, w, d, h, o = {}) {
   }
 }
 
-function tvStandAFrame(g, F, w, d, h) {
-  // Rolling A-frame black steel TV stand with 2-panel wood shelf & VESA mounting rails:
-  //   137 x 59.5 x 113 cm overall, 137 x 44 cm lower wood shelf, 65 x 13.5 cm rear tray, 4 casters.
+function tvStandAFrame(g, F, w, d, h, o = {}) {
+  // Rolling A-frame black steel TV stand with 2-panel wood shelf, VESA mounting rails
+  // and high-detail mounted 43" 4K OLED Smart TV displaying the PS5 boot screen:
+  //   137 x 59.5 x 113 cm stand, 137 x 44 cm lower wood shelf, 65 x 13.5 cm rear tray, 4 casters.
   const wheelR = 0.026;
   const footY = wheelR * 2 + 0.015;
   const tube = 0.028;
@@ -1390,6 +1397,77 @@ function tvStandAFrame(g, F, w, d, h) {
   const panelW = innerW / 2 - tube / 2 - 0.004;
   for (const s of [-1, 1]) {
     g.add(box(panelW, 0.018, shelfD - tube, F.shelfOak, s * (panelW / 2 + tube / 2), shelfY + 0.003, 0));
+  }
+
+  // Mounted 43" 4K OLED Smart TV with PS5 screen (95.2 x 53.6 cm active display)
+  const inches = o.tvInches ?? 43;
+  if (inches > 0) {
+    const diag = inches * 0.0254;
+    const scrW = diag * 0.8716;
+    const scrH = diag * 0.4903;
+    const bz = 0.0065;       // ultra-slim 6.5 mm hairline bezel
+    const chin = 0.015;      // 15 mm bottom chin strip
+    const tvW = scrW + bz * 2;
+    const tvH = scrH + bz + chin;
+    const tvCy = Math.max(shelfY + tvH / 2 + 0.24, Math.min(topY - 0.14, 0.97));
+    const scrCy = tvCy + (chin - bz) / 2;
+    const railFrontZ = 0.032;
+
+    // Steel VESA 200x200 rear mounting bracket + 4 precision standoffs connecting flush to the A-frame rails
+    const humpD = 0.028;
+    const panelD = 0.011;
+    const humpBackZ = railFrontZ + 0.012;
+    const panelBackZ = humpBackZ + humpD;
+    const panelFrontZ = panelBackZ + panelD;
+
+    g.add(box(vesaSpread + 0.05, 0.24, 0.007, F.black, 0, tvCy - 0.02, railFrontZ + 0.004));
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        g.add(cyl(0.0085, 0.0085, 0.014, F.metal, sx * vesaSpread / 2, tvCy - 0.02 + sy * 0.09, railFrontZ + 0.007, 12).rotateX(Math.PI / 2));
+      }
+    }
+
+    // Lower sculpted electronics / speaker / input housing on the back of the panel
+    const humpW = scrW * 0.72;
+    const humpH = scrH * 0.48;
+    const humpY = tvCy - tvH * 0.17;
+    g.add(box(humpW, humpH, humpD, F.tvChassis, 0, humpY, humpBackZ + humpD / 2));
+    // Recessed cooling vent louver grooves along the top of the rear electronics housing
+    for (let i = 0; i < 4; i++) {
+      g.add(bit(humpW * 0.78, 0.003, 0.004, F.black, 0, humpY + humpH / 2 - 0.018 - i * 0.011, humpBackZ - 0.001));
+    }
+    // Side input port recess + neat power/HDMI cable routed down into the rear cable tray
+    g.add(bit(0.016, 0.11, 0.012, F.black, humpW / 2 - 0.04, humpY - 0.01, humpBackZ + 0.006));
+    const cablePts = [
+      new THREE.Vector3(0.14, humpY - humpH * 0.35, humpBackZ + 0.006),
+      new THREE.Vector3(0.12, midY + 0.06, -0.02),
+      new THREE.Vector3(0.08, midY + 0.005, -0.05),
+    ];
+    const cableGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 14, 0.0045, 8, false);
+    const cable = new THREE.Mesh(cableGeo, F.black);
+    cable.castShadow = false;
+    g.add(cable);
+
+    // Ultra-slim anodized metallic outer frame rim + thin OLED display slab
+    g.add(box(tvW + 0.003, tvH + 0.003, panelD - 0.002, F.tvFrameTrim, 0, tvCy, panelBackZ + panelD / 2));
+    g.add(box(tvW, tvH, panelD, F.tvChassis, 0, tvCy, panelBackZ + panelD / 2 + 0.001));
+
+    // Hairline matte black front bezel frame bordering the glass screen
+    const bzZ = panelFrontZ + 0.0014;
+    g.add(bit(tvW, bz, 0.002, F.black, 0, tvCy + tvH / 2 - bz / 2, bzZ));
+    g.add(bit(tvW, chin, 0.0024, F.tvChassis, 0, tvCy - tvH / 2 + chin / 2, bzZ));
+    g.add(bit(bz, scrH, 0.002, F.black, -tvW / 2 + bz / 2, scrCy, bzZ));
+    g.add(bit(bz, scrH, 0.002, F.black, tvW / 2 - bz / 2, scrCy, bzZ));
+    // Subtle brushed-steel bottom accent lip + tiny center IR badge & glowing blue power LED
+    g.add(bit(tvW - 0.004, 0.0024, 0.0028, F.tvFrameTrim, 0, tvCy - tvH / 2 + 0.0012, bzZ + 0.0005));
+    g.add(bit(0.036, 0.006, 0.003, F.tvFrameTrim, 0, tvCy - tvH / 2 + chin * 0.45, bzZ + 0.0012));
+    g.add(bit(0.005, 0.0025, 0.002, F.tvLedBlue, 0, tvCy - tvH / 2 + 0.003, bzZ + 0.0022));
+
+    // Luminous 4K OLED glass display plane with crisp PlayStation 5 logo screen
+    const screenMat = o.screen === 'off' ? F.screen : F.tvPs5Screen;
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(scrW, scrH), screenMat);
+    screen.position.set(0, scrCy, panelFrontZ + 0.0022);
+    g.add(screen);
   }
 }
 

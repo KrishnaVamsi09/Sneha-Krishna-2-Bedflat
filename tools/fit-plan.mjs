@@ -575,10 +575,10 @@ const furniture = [];
   // Bedroom 2: rolling aluminum-frame whiteboard on wheels (switchable 180x90 cm [186x54x188] or 120x90 cm [126x54x181]) along wall B12
   const b2Board = place('whiteboard-rolling', 'bed2', 'B12', { s: 1.25, w: 1.86, d: 0.54, h: 1.88, gap: 0.04 });
   item('bed2-whiteboard', 'Rolling whiteboard (180 cm)', 'whiteboard-rolling', 1.86, 0.54, 1.88, b2Board.pos, b2Board.rot, { size: 180 });
-  // Bedroom 2: rolling A-frame TV stand (137 x 59.5 x 113 cm) along wall TL, facing into the room
+  // Bedroom 2: rolling A-frame TV stand (137 x 59.5 x 113 cm) with mounted 43" 4K PS5 TV along wall TL
   const b2TL = edgeFrame('bed2', 'TL');
   const tvStand = place('tv-stand-aframe', 'bed2', 'TL', { s: 1.48, w: 1.37, d: 0.595, h: 1.13, gap: 0.04 });
-  item('bed2-tv-stand', 'Rolling TV stand (Bed 2)', 'tv-stand-aframe', 1.37, 0.595, 1.13, tvStand.pos, tvStand.rot);
+  item('bed2-tv-stand', 'Rolling TV stand + 43" TV (Bed 2)', 'tv-stand-aframe', 1.37, 0.595, 1.13, tvStand.pos, tvStand.rot, { tvInches: 43, screen: 'ps5' });
   // Bedroom 2: OSKARSHAMN wing chair (82 x 86 x 99 cm) + storage footstool (57 x 40 x 42 cm), facing the TV stand
   // Colour switchable between red, black and grey
   const chairPosB2 = V(V(tvStand.pos, Sc(b2TL.inn, 2.22)), Sc(b2TL.u, -0.10));

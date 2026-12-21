@@ -580,6 +580,199 @@ function makeKaiserLogos(renderer) {
   return { kaiserFrontLogo, kaiserBackLogo };
 }
 
+// High-resolution 16:9 PlayStation 5 boot / welcome screen for the 43" Bedroom 2 TV
+function makePs5Screen(renderer) {
+  const W = 1024, H = 576;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const r = rng(555);
+
+  // Deep luminous PlayStation blue OLED background gradient
+  const bg = ctx.createRadialGradient(W * 0.50, H * 0.48, 24, W * 0.50, H * 0.50, W * 0.62);
+  bg.addColorStop(0.0, '#103fa8');
+  bg.addColorStop(0.32, '#092466');
+  bg.addColorStop(0.68, '#041030');
+  bg.addColorStop(1.0, '#020612');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Sweeping PS5 ambient aurora light ribbons
+  ctx.save();
+  for (let i = 0; i < 3; i++) {
+    const grad = ctx.createLinearGradient(0, H * (0.2 + i * 0.25), W, H * (0.8 - i * 0.2));
+    grad.addColorStop(0, 'rgba(30, 120, 255, 0)');
+    grad.addColorStop(0.45, i === 1 ? 'rgba(90, 175, 255, 0.16)' : 'rgba(55, 130, 255, 0.10)');
+    grad.addColorStop(0.55, i === 1 ? 'rgba(180, 220, 255, 0.14)' : 'rgba(40, 110, 255, 0.08)');
+    grad.addColorStop(1, 'rgba(20, 80, 220, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    const y0 = H * (0.34 + i * 0.14);
+    ctx.moveTo(0, y0);
+    ctx.bezierCurveTo(W * 0.30, y0 - 90 + i * 35, W * 0.68, y0 + 95 - i * 28, W, y0 - 25 + i * 20);
+    ctx.lineTo(W, y0 + 62 + i * 16);
+    ctx.bezierCurveTo(W * 0.65, y0 + 160 - i * 22, W * 0.30, y0 - 15 + i * 30, 0, y0 + 70);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Subtle PS5 golden & ice-blue ambient light particles
+  for (let i = 0; i < 110; i++) {
+    const px = r() * W, py = r() * H;
+    const rad = 0.8 + r() * 2.4;
+    const gold = r() < 0.32;
+    const alpha = 0.08 + r() * 0.35;
+    ctx.fillStyle = gold ? `rgba(255, 224, 150, ${alpha.toFixed(2)})` : `rgba(145, 205, 255, ${alpha.toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(px, py, rad, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Subtle PlayStation face-button symbols along the bottom edge
+  ctx.save();
+  ctx.strokeStyle = 'rgba(155, 205, 255, 0.22)';
+  ctx.lineWidth = 2.6;
+  const sy = H * 0.80, sr = 10;
+  // Triangle
+  ctx.beginPath();
+  ctx.moveTo(W * 0.425, sy - sr);
+  ctx.lineTo(W * 0.425 + sr, sy + sr * 0.8);
+  ctx.lineTo(W * 0.425 - sr, sy + sr * 0.8);
+  ctx.closePath();
+  ctx.stroke();
+  // Circle
+  ctx.beginPath();
+  ctx.arc(W * 0.475, sy, sr * 0.9, 0, Math.PI * 2);
+  ctx.stroke();
+  // Cross
+  ctx.beginPath();
+  ctx.moveTo(W * 0.525 - sr * 0.8, sy - sr * 0.8);
+  ctx.lineTo(W * 0.525 + sr * 0.8, sy + sr * 0.8);
+  ctx.moveTo(W * 0.525 + sr * 0.8, sy - sr * 0.8);
+  ctx.lineTo(W * 0.525 - sr * 0.8, sy + sr * 0.8);
+  ctx.stroke();
+  // Square
+  ctx.strokeRect(W * 0.575 - sr * 0.82, sy - sr * 0.82, sr * 1.64, sr * 1.64);
+  ctx.restore();
+
+  // Central PlayStation Emblem + crisp geometric PS5 Logotype
+  ctx.save();
+  ctx.shadowColor = 'rgba(110, 185, 255, 0.65)';
+  ctx.shadowBlur = 22;
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#ffffff';
+
+  // 1) Iconic PlayStation symbol (standing "P" + perspective "S") on the left
+  const ox = 258, oy = 290, sc = 1.08;
+  ctx.save();
+  ctx.translate(ox, oy);
+  ctx.scale(sc, sc);
+  // Standing P stem + angled right bowl (single clean non-self-intersecting silhouette)
+  ctx.beginPath();
+  ctx.moveTo(-13, -74);
+  ctx.lineTo(-13, 62);
+  ctx.lineTo(13, 72);
+  ctx.lineTo(13, -36);
+  ctx.quadraticCurveTo(13, -44, 21, -41);
+  ctx.bezierCurveTo(32, -37, 34, -16, 29, 2);
+  ctx.bezierCurveTo(26, 12, 20, 14, 18, 12);
+  ctx.lineTo(18, 28);
+  ctx.bezierCurveTo(42, 36, 58, 20, 60, -10);
+  ctx.bezierCurveTo(62, -40, 46, -55, 18, -65);
+  ctx.closePath();
+  ctx.fill();
+  // Foreshortened left arm of the "S"
+  ctx.beginPath();
+  ctx.moveTo(-21, 14);
+  ctx.lineTo(-68, 31);
+  ctx.bezierCurveTo(-86, 38, -86, 54, -62, 61);
+  ctx.bezierCurveTo(-44, 66, -28, 62, -21, 59);
+  ctx.lineTo(-21, 41);
+  ctx.lineTo(-48, 50);
+  ctx.bezierCurveTo(-56, 52, -60, 46, -50, 42);
+  ctx.lineTo(-21, 31);
+  ctx.closePath();
+  ctx.fill();
+  // Foreshortened right arm of the "S"
+  ctx.beginPath();
+  ctx.moveTo(21, 35);
+  ctx.lineTo(66, 20);
+  ctx.bezierCurveTo(88, 13, 92, 29, 70, 39);
+  ctx.lineTo(21, 57);
+  ctx.lineTo(21, 74);
+  ctx.lineTo(78, 53);
+  ctx.bezierCurveTo(106, 42, 108, 13, 74, 6);
+  ctx.bezierCurveTo(56, 2, 37, 6, 21, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // 2) Authentic geometric PS5 wordmark (clean sleek strokes matching official PS5 proportions)
+  const drawPs5Letters = () => {
+    const lw = 14.5;
+    ctx.lineWidth = lw;
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    const top = 236, mid = 290, bot = 342;
+
+    // "P"
+    const px0 = 408, px1 = 500;
+    ctx.beginPath();
+    ctx.moveTo(px0, bot + lw * 0.5);
+    ctx.lineTo(px0, top);
+    ctx.lineTo(px1 - 24, top);
+    ctx.bezierCurveTo(px1 + 10, top, px1 + 10, mid, px1 - 24, mid);
+    ctx.lineTo(px0 + 18, mid);
+    ctx.stroke();
+
+    // "S"
+    const sx0 = 540, sx1 = 640;
+    ctx.beginPath();
+    ctx.moveTo(sx1, top);
+    ctx.lineTo(sx0 + 26, top);
+    ctx.bezierCurveTo(sx0 - 6, top, sx0 - 6, mid, sx0 + 26, mid);
+    ctx.lineTo(sx1 - 26, mid);
+    ctx.bezierCurveTo(sx1 + 6, mid, sx1 + 6, bot, sx1 - 26, bot);
+    ctx.lineTo(sx0, bot);
+    ctx.stroke();
+
+    // "5"
+    const fx0 = 682, fx1 = 782;
+    ctx.beginPath();
+    ctx.moveTo(fx1, top);
+    ctx.lineTo(fx0, top);
+    ctx.lineTo(fx0, mid);
+    ctx.lineTo(fx1 - 26, mid);
+    ctx.bezierCurveTo(fx1 + 6, mid, fx1 + 6, bot, fx1 - 26, bot);
+    ctx.lineTo(fx0, bot);
+    ctx.stroke();
+  };
+  drawPs5Letters();
+
+  // Sleek thin glowing PlayStation blue-white underline accent
+  const barG = ctx.createLinearGradient(280, 0, 744, 0);
+  barG.addColorStop(0, 'rgba(60, 150, 255, 0)');
+  barG.addColorStop(0.5, 'rgba(130, 205, 255, 0.85)');
+  barG.addColorStop(1, 'rgba(60, 150, 255, 0)');
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = barG;
+  ctx.fillRect(280, 396, 464, 3);
+  ctx.restore();
+
+  // Subtle screen glass sheen (diagonal specular reflection)
+  const sheen = ctx.createLinearGradient(0, 0, W * 0.65, H * 0.75);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.055)');
+  sheen.addColorStop(0.45, 'rgba(255, 255, 255, 0.015)');
+  sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, W, H);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
+  return t;
+}
+
 export function makeTextures(renderer) {
   const wallpaper = canvasTexture(256, 0.27, trellis, renderer, 512, 0.53);
   const cabinet = canvasTexture(256, 1, cabinetOak, renderer);
@@ -595,6 +788,7 @@ export function makeTextures(renderer) {
   const { kaiserLeather, kaiserLeatherBump } = makeKaiserLeather(renderer);
   const { kaiserCarbon, kaiserCarbonBump } = makeKaiserCarbon(renderer);
   const { kaiserFrontLogo, kaiserBackLogo } = makeKaiserLogos(renderer);
+  const tvPs5Screen = makePs5Screen(renderer);
   return {
     wallpaper,
     cabinet,
@@ -613,6 +807,7 @@ export function makeTextures(renderer) {
     kaiserCarbonBump,
     kaiserFrontLogo,
     kaiserBackLogo,
+    tvPs5Screen,
     rugStripe: canvasTexture(256, 1, rugStripe, renderer, 160, 1),
     rugRound: canvasTexture(512, 1, rugRound, renderer),
     carpetGrey: canvasTexture(256, 0.5, carpetGrey, renderer),

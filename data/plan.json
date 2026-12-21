@@ -2849,7 +2849,7 @@
   },
   {
    "id": "bed2-tv-stand",
-   "name": "Rolling TV stand (Bed 2)",
+   "name": "Rolling TV stand + 43\" TV (Bed 2)",
    "type": "tv-stand-aframe",
    "w": 1.37,
    "d": 0.595,
@@ -2858,7 +2858,11 @@
     0.8447,
     -4.2091
    ],
-   "rot": -0.7854
+   "rot": -0.7854,
+   "opts": {
+    "tvInches": 43,
+    "screen": "ps5"
+   }
   },
   {
    "id": "bed2-armchair",
