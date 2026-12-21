@@ -773,6 +773,356 @@ function makePs5Screen(renderer) {
   return t;
 }
 
+// High-resolution 16:9 Apple TV 4K (tvOS) Home Screen for the Lounge TV (55" / 65")
+function makeAppleTvScreen(renderer) {
+  const W = 1024, H = 576;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  const r = rng(777);
+
+  const rrect = (x, y, w, h, rad) => {
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  };
+
+  // 1) Cinematic Top-Shelf wallpaper backdrop (Apple TV+ twilight aerial ocean/mountain glow)
+  const sky = ctx.createLinearGradient(0, 0, W, H * 0.65);
+  sky.addColorStop(0.0, '#0d1b33');
+  sky.addColorStop(0.35, '#19355c');
+  sky.addColorStop(0.65, '#3b4a72');
+  sky.addColorStop(0.85, '#8c5a5c');
+  sky.addColorStop(1.0, '#d48d5d');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft warm golden horizon sun-glow on upper-right cinema hero
+  const sun = ctx.createRadialGradient(W * 0.78, H * 0.28, 12, W * 0.78, H * 0.28, W * 0.42);
+  sun.addColorStop(0.0, 'rgba(255, 224, 165, 0.72)');
+  sun.addColorStop(0.32, 'rgba(235, 145, 95, 0.36)');
+  sun.addColorStop(0.7, 'rgba(90, 80, 140, 0.14)');
+  sun.addColorStop(1.0, 'rgba(15, 24, 48, 0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, W, H * 0.68);
+
+  // Layered distant coastal mountain silhouettes across the hero banner
+  ctx.fillStyle = 'rgba(20, 32, 56, 0.58)';
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.42);
+  ctx.bezierCurveTo(W * 0.18, H * 0.22, W * 0.34, H * 0.36, W * 0.54, H * 0.26);
+  ctx.bezierCurveTo(W * 0.72, H * 0.18, W * 0.86, H * 0.34, W, H * 0.29);
+  ctx.lineTo(W, H * 0.56);
+  ctx.lineTo(0, H * 0.56);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(12, 20, 38, 0.72)';
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.46);
+  ctx.bezierCurveTo(W * 0.22, H * 0.34, W * 0.44, H * 0.44, W * 0.68, H * 0.35);
+  ctx.bezierCurveTo(W * 0.84, H * 0.30, W * 0.94, H * 0.40, W, H * 0.38);
+  ctx.lineTo(W, H * 0.56);
+  ctx.lineTo(0, H * 0.56);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle dark lower fade into the frosted tvOS home screen glass deck
+  const deckGrad = ctx.createLinearGradient(0, H * 0.36, 0, H);
+  deckGrad.addColorStop(0.0, 'rgba(10, 14, 24, 0)');
+  deckGrad.addColorStop(0.24, 'rgba(14, 18, 30, 0.76)');
+  deckGrad.addColorStop(0.45, 'rgba(22, 27, 42, 0.88)');
+  deckGrad.addColorStop(1.0, 'rgba(14, 18, 28, 0.96)');
+  ctx.fillStyle = deckGrad;
+  ctx.fillRect(0, H * 0.34, W, H * 0.66);
+
+  // Subtle frosted glass dock plate behind Row 1
+  ctx.save();
+  rrect(36, 260, W - 72, 134, 26);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // 2) Apple TV+ Hero Title & Top-Right tvOS status pill
+  const drawAppleGlyph = (cx, cy, sz, color = '#ffffff') => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sz / 24, sz / 24);
+    ctx.fillStyle = color;
+    // Main apple body (two overlapping lobes with right bite)
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.bezierCurveTo(-5, -8, -11, -5, -11, 2);
+    ctx.bezierCurveTo(-11, 9, -6, 14, -2, 14);
+    ctx.bezierCurveTo(-0.5, 14, 0.5, 13, 2, 13);
+    ctx.bezierCurveTo(3.5, 13, 4.5, 14, 6, 14);
+    ctx.bezierCurveTo(9.5, 14, 12.2, 10, 12.6, 6.2);
+    ctx.bezierCurveTo(9.2, 5.2, 8.8, 0.4, 12.2, -1.5);
+    ctx.bezierCurveTo(10.6, -5.2, 6.5, -7.2, 3.2, -6.2);
+    ctx.bezierCurveTo(1.8, -5.7, 0.8, -5, 0, -5);
+    ctx.closePath();
+    ctx.fill();
+    // Leaf
+    ctx.beginPath();
+    ctx.moveTo(1, -7.5);
+    ctx.bezierCurveTo(1, -12.5, 5.2, -14.8, 7.6, -14.5);
+    ctx.bezierCurveTo(7.4, -10.5, 4.4, -7.4, 1, -7.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+
+  // Top-left Apple TV+ featured banner text
+  ctx.save();
+  drawAppleGlyph(78, 86, 22, '#ffffff');
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '600 26px -apple-system, BlinkMacSystemFont, "SF Pro Display", Arial, sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('tv+', 94, 88);
+
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 16;
+  ctx.font = '800 50px -apple-system, BlinkMacSystemFont, "SF Pro Display", Arial, sans-serif';
+  ctx.fillText('Up Next on Apple TV', 64, 148);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(235, 240, 250, 0.82)';
+  ctx.font = '500 18px -apple-system, BlinkMacSystemFont, "SF Pro Text", Arial, sans-serif';
+  ctx.fillText('4K Dolby Vision · Dolby Atmos · New Episodes Friday', 66, 186);
+
+  // "Watch Now" glass pill button
+  rrect(64, 206, 144, 34, 17);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fill();
+  ctx.fillStyle = '#11141c';
+  ctx.font = '700 15px -apple-system, BlinkMacSystemFont, "SF Pro Text", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('▶  Watch Now', 136, 224);
+
+  // Top-right tvOS time + profile pill
+  rrect(W - 156, 28, 114, 34, 17);
+  ctx.fillStyle = 'rgba(20, 26, 40, 0.52)';
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.font = '600 15px -apple-system, BlinkMacSystemFont, "SF Pro Text", Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('19:42', W - 140, 46);
+  ctx.beginPath();
+  ctx.arc(W - 64, 45, 11, 0, Math.PI * 2);
+  ctx.fillStyle = '#3b82f6';
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 11px -apple-system, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('K', W - 64, 46);
+  ctx.restore();
+
+  // 3) Helper to draw rounded tvOS 16:10 app tiles
+  const drawTile = (x, y, w, h, label, focused, drawArt) => {
+    ctx.save();
+    const sc = focused ? 1.08 : 1.0;
+    const cx = x + w / 2, cy = y + h / 2;
+    ctx.translate(cx, cy);
+    ctx.scale(sc, sc);
+    ctx.translate(-w / 2, -h / 2);
+
+    ctx.shadowColor = focused ? 'rgba(0, 0, 0, 0.65)' : 'rgba(0, 0, 0, 0.42)';
+    ctx.shadowBlur = focused ? 24 : 12;
+    ctx.shadowOffsetY = focused ? 10 : 5;
+    rrect(0, 0, w, h, 16);
+    ctx.fillStyle = '#181b22';
+    ctx.fill();
+
+    ctx.shadowColor = 'transparent';
+    ctx.save();
+    rrect(0, 0, w, h, 16);
+    ctx.clip();
+    drawArt(w, h);
+    // Subtle top specular glass gloss
+    const gl = ctx.createLinearGradient(0, 0, 0, h * 0.55);
+    gl.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+    gl.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = gl;
+    ctx.fillRect(0, 0, w, h * 0.55);
+    ctx.restore();
+
+    if (focused) {
+      rrect(0, 0, w, h, 16);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // App label beneath tile
+    ctx.fillStyle = focused ? '#ffffff' : 'rgba(230, 236, 246, 0.78)';
+    ctx.font = `${focused ? 700 : 500} 14px -apple-system, BlinkMacSystemFont, "SF Pro Text", Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText(label, x + w / 2, y + h + (focused ? 10 : 7));
+  };
+
+  const cols = 6, tileW = 136, tileH = 82, gapX = 21;
+  const startX = (W - (cols * tileW + (cols - 1) * gapX)) / 2;
+  const row1Y = 278, row2Y = 428;
+
+  // Row 1 (Dock): Apple TV, Netflix, Prime Video, Disney+, YouTube, Apple Music
+  drawTile(startX + 0 * (tileW + gapX), row1Y, tileW, tileH, 'Apple TV', true, (w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#2a2d36'); g.addColorStop(1, '#090a0e');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    drawAppleGlyph(w * 0.37, h * 0.51, 25, '#ffffff');
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 32px -apple-system, BlinkMacSystemFont, "SF Pro Display", Arial, sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('tv', w * 0.49, h * 0.53);
+  });
+
+  drawTile(startX + 1 * (tileW + gapX), row1Y, tileW, tileH, 'Netflix', false, (w, h) => {
+    ctx.fillStyle = '#111113'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#e50914';
+    ctx.font = '900 28px -apple-system, Arial Black, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('NETFLIX', w / 2, h / 2 + 1);
+  });
+
+  drawTile(startX + 2 * (tileW + gapX), row1Y, tileW, tileH, 'Prime Video', false, (w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#00a8e1'); g.addColorStop(1, '#0068a8');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 21px -apple-system, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('prime video', w / 2, h * 0.42);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(w * 0.28, h * 0.64); ctx.quadraticCurveTo(w * 0.5, h * 0.80, w * 0.72, h * 0.62); ctx.stroke();
+  });
+
+  drawTile(startX + 3 * (tileW + gapX), row1Y, tileW, tileH, 'Disney+', false, (w, h) => {
+    const g = ctx.createRadialGradient(w * 0.5, h * 0.75, 6, w * 0.5, h * 0.5, w * 0.75);
+    g.addColorStop(0, '#1e5ec4'); g.addColorStop(1, '#08173c');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(140, 215, 255, 0.85)'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(w * 0.48, h * 0.70, 44, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'italic 800 26px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Disney+', w / 2, h * 0.58);
+  });
+
+  drawTile(startX + 4 * (tileW + gapX), row1Y, tileW, tileH, 'YouTube', false, (w, h) => {
+    ctx.fillStyle = '#f8f9fb'; ctx.fillRect(0, 0, w, h);
+    rrect(w / 2 - 28, h / 2 - 19, 56, 38, 10);
+    ctx.fillStyle = '#ff0000'; ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(w / 2 - 7, h / 2 - 9); ctx.lineTo(w / 2 + 12, h / 2); ctx.lineTo(w / 2 - 7, h / 2 + 9); ctx.closePath(); ctx.fill();
+  });
+
+  drawTile(startX + 5 * (tileW + gapX), row1Y, tileW, tileH, 'Music', false, (w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#fc5c74'); g.addColorStop(1, '#fa233b');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 44px -apple-system, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('♫', w / 2, h / 2 + 2);
+  });
+
+  // Row 2: BBC iPlayer, Spotify, Photos, App Store, Fitness+, Settings
+  drawTile(startX + 0 * (tileW + gapX), row2Y, tileW, tileH, 'BBC iPlayer', false, (w, h) => {
+    ctx.fillStyle = '#141519'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#ff4c98';
+    ctx.font = '900 20px -apple-system, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('iPLAYER', w / 2, h / 2 + 1);
+  });
+
+  drawTile(startX + 1 * (tileW + gapX), row2Y, tileW, tileH, 'Spotify', false, (w, h) => {
+    ctx.fillStyle = '#121212'; ctx.fillRect(0, 0, w, h);
+    ctx.beginPath(); ctx.arc(w / 2, h / 2, 24, 0, Math.PI * 2);
+    ctx.fillStyle = '#1db954'; ctx.fill();
+    ctx.strokeStyle = '#121212'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(w / 2, h / 2 + 16 + i * 3, 22 - i * 4.5, Math.PI * 1.28, Math.PI * 1.72);
+      ctx.stroke();
+    }
+  });
+
+  drawTile(startX + 2 * (tileW + gapX), row2Y, tileW, tileH, 'Photos', false, (w, h) => {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+    const colsP = ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#32ade6', '#007aff', '#5856d6', '#af52de'];
+    for (let i = 0; i < 8; i++) {
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate((i * Math.PI) / 4);
+      ctx.fillStyle = colsP[i];
+      ctx.globalAlpha = 0.82;
+      rrect(-6, -24, 12, 22, 6);
+      ctx.fill();
+      ctx.restore();
+    }
+  });
+
+  drawTile(startX + 3 * (tileW + gapX), row2Y, tileW, tileH, 'App Store', false, (w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#27a4ff'); g.addColorStop(1, '#0b5ed7');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(w / 2, h * 0.22); ctx.lineTo(w / 2 - 18, h * 0.74);
+    ctx.moveTo(w / 2, h * 0.22); ctx.lineTo(w / 2 + 18, h * 0.74);
+    ctx.moveTo(w / 2 - 22, h * 0.60); ctx.lineTo(w / 2 + 22, h * 0.60);
+    ctx.stroke();
+  });
+
+  drawTile(startX + 4 * (tileW + gapX), row2Y, tileW, tileH, 'Fitness+', false, (w, h) => {
+    ctx.fillStyle = '#101216'; ctx.fillRect(0, 0, w, h);
+    const rings = [['#fa114f', 24], ['#a6ff00', 17], ['#00f5ea', 10]];
+    for (const [col, rad] of rings) {
+      ctx.strokeStyle = col; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, rad, -Math.PI / 2, Math.PI * 1.15); ctx.stroke();
+    }
+  });
+
+  drawTile(startX + 5 * (tileW + gapX), row2Y, tileW, tileH, 'Settings', false, (w, h) => {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#a6adb8'); g.addColorStop(1, '#636a76');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#2a2e35'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(w / 2, h / 2, 17, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 4.5;
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(w / 2 + Math.cos(a) * 16, h / 2 + Math.sin(a) * 16);
+      ctx.lineTo(w / 2 + Math.cos(a) * 24, h / 2 + Math.sin(a) * 24);
+      ctx.stroke();
+    }
+  });
+
+  // Subtle ambient screen dust/sheen
+  for (let i = 0; i < 25; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${(0.02 + r() * 0.04).toFixed(3)})`;
+    ctx.beginPath(); ctx.arc(r() * W, r() * H * 0.45, 1 + r() * 1.5, 0, Math.PI * 2); ctx.fill();
+  }
+  const sheen = ctx.createLinearGradient(0, 0, W * 0.6, H * 0.7);
+  sheen.addColorStop(0, 'rgba(255, 255, 255, 0.05)');
+  sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, W, H);
+
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
+  return t;
+}
+
 export function makeTextures(renderer) {
   const wallpaper = canvasTexture(256, 0.27, trellis, renderer, 512, 0.53);
   const cabinet = canvasTexture(256, 1, cabinetOak, renderer);
@@ -789,6 +1139,7 @@ export function makeTextures(renderer) {
   const { kaiserCarbon, kaiserCarbonBump } = makeKaiserCarbon(renderer);
   const { kaiserFrontLogo, kaiserBackLogo } = makeKaiserLogos(renderer);
   const tvPs5Screen = makePs5Screen(renderer);
+  const tvAppleScreen = makeAppleTvScreen(renderer);
   return {
     wallpaper,
     cabinet,
@@ -808,6 +1159,7 @@ export function makeTextures(renderer) {
     kaiserFrontLogo,
     kaiserBackLogo,
     tvPs5Screen,
+    tvAppleScreen,
     rugStripe: canvasTexture(256, 1, rugStripe, renderer, 160, 1),
     rugRound: canvasTexture(512, 1, rugRound, renderer),
     carpetGrey: canvasTexture(256, 0.5, carpetGrey, renderer),

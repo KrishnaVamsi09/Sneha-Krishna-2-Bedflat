@@ -229,7 +229,7 @@ export function tv(B, F, inches, x, z) {
   B.add(F.tvBody, xf(BOX, { p: [x, 0.05, z - 0.03], s: [0.06, 0.08, 0.025] }));
   const y0 = 0.08;
   B.add(F.tvBody, xf(BOX, { p: [x, y0 + (th + bz) / 2, z - 0.03], s: [tw + bz, th + bz, 0.045] }));
-  B.add(F.screen, xf(BOX, { p: [x, y0 + (th + bz) / 2, z - 0.03 + 0.0235], s: [tw, th, 0.002] }));
+  B.add(F.tvAppleScreen ?? F.screen, xf(new THREE.PlaneGeometry(1, 1), { p: [x, y0 + (th + bz) / 2, z - 0.03 + 0.0238], s: [tw, th, 1] }));
   return { width: tw + bz, height: th + bz };
 }
 
