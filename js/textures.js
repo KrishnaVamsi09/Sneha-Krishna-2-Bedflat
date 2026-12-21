@@ -1123,6 +1123,101 @@ function makeAppleTvScreen(renderer) {
   return t;
 }
 
+// High-detail PS5 & DualSense textures:
+//  - ps5MicroBump: subtle Sony matte micro-grain texture
+//  - ps5PlateLogo: subtle laser-etched PlayStation mark on the PS5 top white wing
+//  - dsBtnTri/Cir/Cro/Sqr: crisp DualSense crystal-clear action button decals
+function makePs5HardwareTextures(renderer) {
+  const aniso = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
+
+  // Fine Sony micro-textured matte bump map
+  const cB = document.createElement('canvas'); cB.width = cB.height = 128;
+  const btx = cB.getContext('2d');
+  const r = rng(509);
+  btx.fillStyle = '#808080'; btx.fillRect(0, 0, 128, 128);
+  const img = btx.getImageData(0, 0, 128, 128);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const v = 128 + ((r() - 0.5) * 44) | 0;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+  }
+  btx.putImageData(img, 0, 0);
+  const ps5MicroBump = new THREE.CanvasTexture(cB);
+  ps5MicroBump.wrapS = ps5MicroBump.wrapT = THREE.RepeatWrapping;
+  ps5MicroBump.repeat.set(8, 8);
+  ps5MicroBump.colorSpace = THREE.NoColorSpace;
+  ps5MicroBump.anisotropy = aniso;
+
+  // Subtle dark-grey etched PS emblem for the top-left corner of the PS5 wing
+  const cL = document.createElement('canvas'); cL.width = cL.height = 256;
+  const ltx = cL.getContext('2d');
+  ltx.save();
+  ltx.translate(128, 128);
+  ltx.scale(0.95, 0.95);
+  ltx.fillStyle = 'rgba(22, 26, 36, 0.42)';
+  ltx.beginPath();
+  ltx.moveTo(-13, -74); ltx.lineTo(-13, 62); ltx.lineTo(13, 72); ltx.lineTo(13, -36);
+  ltx.quadraticCurveTo(13, -44, 21, -41);
+  ltx.bezierCurveTo(32, -37, 34, -16, 29, 2);
+  ltx.bezierCurveTo(26, 12, 20, 14, 18, 12);
+  ltx.lineTo(18, 28);
+  ltx.bezierCurveTo(42, 36, 58, 20, 60, -10);
+  ltx.bezierCurveTo(62, -40, 46, -55, 18, -65);
+  ltx.closePath(); ltx.fill();
+  ltx.beginPath();
+  ltx.moveTo(-21, 14); ltx.lineTo(-68, 31);
+  ltx.bezierCurveTo(-86, 38, -86, 54, -62, 61);
+  ltx.bezierCurveTo(-44, 66, -28, 62, -21, 59);
+  ltx.lineTo(-21, 41); ltx.lineTo(-48, 50);
+  ltx.bezierCurveTo(-56, 52, -60, 46, -50, 42);
+  ltx.lineTo(-21, 31); ltx.closePath(); ltx.fill();
+  ltx.beginPath();
+  ltx.moveTo(21, 35); ltx.lineTo(66, 20);
+  ltx.bezierCurveTo(88, 13, 92, 29, 70, 39);
+  ltx.lineTo(21, 57); ltx.lineTo(21, 74); ltx.lineTo(78, 53);
+  ltx.bezierCurveTo(106, 42, 108, 13, 74, 6);
+  ltx.bezierCurveTo(56, 2, 37, 6, 21, 12);
+  ltx.closePath(); ltx.fill();
+  ltx.restore();
+  const ps5PlateLogo = new THREE.CanvasTexture(cL);
+  ps5PlateLogo.colorSpace = THREE.SRGBColorSpace;
+  ps5PlateLogo.anisotropy = aniso;
+
+  // DualSense right-cluster crystal-clear face buttons (△, ○, ×, □)
+  const mkBtn = (draw) => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(54, 48, 8, 64, 64, 60);
+    g.addColorStop(0, '#fbfcfe');
+    g.addColorStop(0.65, '#e2e6ee');
+    g.addColorStop(1, '#bcc3cf');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.strokeStyle = '#5f6878';
+    ctx.lineWidth = 9;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    draw(ctx);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = aniso;
+    return t;
+  };
+  const dsBtnTri = mkBtn((ctx) => {
+    ctx.beginPath(); ctx.moveTo(64, 30); ctx.lineTo(96, 88); ctx.lineTo(32, 88); ctx.closePath(); ctx.stroke();
+  });
+  const dsBtnCir = mkBtn((ctx) => {
+    ctx.beginPath(); ctx.arc(64, 64, 30, 0, Math.PI * 2); ctx.stroke();
+  });
+  const dsBtnCro = mkBtn((ctx) => {
+    ctx.beginPath(); ctx.moveTo(38, 38); ctx.lineTo(90, 90); ctx.moveTo(90, 38); ctx.lineTo(38, 90); ctx.stroke();
+  });
+  const dsBtnSqr = mkBtn((ctx) => {
+    ctx.strokeRect(36, 36, 56, 56);
+  });
+
+  return { ps5MicroBump, ps5PlateLogo, dsBtnTri, dsBtnCir, dsBtnCro, dsBtnSqr };
+}
+
 export function makeTextures(renderer) {
   const wallpaper = canvasTexture(256, 0.27, trellis, renderer, 512, 0.53);
   const cabinet = canvasTexture(256, 1, cabinetOak, renderer);
@@ -1140,6 +1235,7 @@ export function makeTextures(renderer) {
   const { kaiserFrontLogo, kaiserBackLogo } = makeKaiserLogos(renderer);
   const tvPs5Screen = makePs5Screen(renderer);
   const tvAppleScreen = makeAppleTvScreen(renderer);
+  const ps5Hw = makePs5HardwareTextures(renderer);
   return {
     wallpaper,
     cabinet,
@@ -1160,6 +1256,7 @@ export function makeTextures(renderer) {
     kaiserBackLogo,
     tvPs5Screen,
     tvAppleScreen,
+    ...ps5Hw,
     rugStripe: canvasTexture(256, 1, rugStripe, renderer, 160, 1),
     rugRound: canvasTexture(512, 1, rugRound, renderer),
     carpetGrey: canvasTexture(256, 0.5, carpetGrey, renderer),

@@ -113,11 +113,25 @@ export function createFurnitureMaterials(tex = {}) {
     tvAppleScreen: tex.tvAppleScreen
       ? new THREE.MeshStandardMaterial({ map: tex.tvAppleScreen, emissiveMap: tex.tvAppleScreen, emissive: 0xffffff, emissiveIntensity: 0.72, color: 0xffffff, roughness: 0.08, metalness: 0.04, name: 'TVAppleScreen' })
       : new THREE.MeshStandardMaterial({ color: 0x162440, emissive: 0x122038, emissiveIntensity: 0.45, roughness: 0.08, metalness: 0.04, name: 'TVAppleScreen' }),
-    ps5White: std({ color: 0xf4f5f8, roughness: 0.36, metalness: 0.04, name: 'PS5MatteWhite' }),
-    ps5CoreBlack: std({ color: 0x0b0c10, roughness: 0.12, metalness: 0.18, name: 'PS5GlossBlack' }),
-    ps5TrimBlack: std({ color: 0x1a1c22, roughness: 0.62, metalness: 0.06, name: 'PS5MatteBlack' }),
-    ps5ButtonGlass: std({ color: 0xd8dce4, roughness: 0.22, metalness: 0.12, name: 'DualSenseButtons' }),
-    ps5LedBlue: new THREE.MeshStandardMaterial({ color: 0x72c6ff, emissive: 0x2c8cff, emissiveIntensity: 2.6, roughness: 0.2, name: 'PS5LedGlow' }),
+    ps5White: tex.ps5MicroBump
+      ? std({ color: 0xf4f6f9, bumpMap: tex.ps5MicroBump, bumpScale: 0.0008, roughness: 0.34, metalness: 0.04, name: 'PS5MatteWhite' })
+      : std({ color: 0xf4f6f9, roughness: 0.34, metalness: 0.04, name: 'PS5MatteWhite' }),
+    ps5CoreBlack: std({ color: 0x090a0e, roughness: 0.07, metalness: 0.24, name: 'PS5GlossBlack' }),
+    ps5TrimBlack: tex.ps5MicroBump
+      ? std({ color: 0x181a20, bumpMap: tex.ps5MicroBump, bumpScale: 0.0012, roughness: 0.64, metalness: 0.06, name: 'PS5MatteBlack' })
+      : std({ color: 0x181a20, roughness: 0.64, metalness: 0.06, name: 'PS5MatteBlack' }),
+    ps5Rubber: std({ color: 0x202229, roughness: 0.86, metalness: 0.02, name: 'DualSenseRubber' }),
+    ps5ButtonGlass: std({ color: 0xe6eaf2, roughness: 0.14, metalness: 0.10, name: 'DualSenseButtons' }),
+    ps5LedBlue: new THREE.MeshStandardMaterial({ color: 0x8ad2ff, emissive: 0x2488ff, emissiveIntensity: 3.0, roughness: 0.15, name: 'PS5LedGlow' }),
+    ps5LedWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff2ff, emissiveIntensity: 2.8, roughness: 0.15, name: 'PS5LedWhite' }),
+    ps5BlueSpill: new THREE.MeshBasicMaterial({ color: 0x3b9eff, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, name: 'PS5BlueSpill' }),
+    ps5PlateDecal: tex.ps5PlateLogo
+      ? new THREE.MeshBasicMaterial({ map: tex.ps5PlateLogo, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, name: 'PS5PlateLogo' })
+      : null,
+    dsBtnTri: tex.dsBtnTri ? std({ map: tex.dsBtnTri, color: 0xffffff, roughness: 0.16, metalness: 0.08, name: 'DSBtnTri' }) : std({ color: 0xe6eaf2, roughness: 0.16, name: 'DSBtnTri' }),
+    dsBtnCir: tex.dsBtnCir ? std({ map: tex.dsBtnCir, color: 0xffffff, roughness: 0.16, metalness: 0.08, name: 'DSBtnCir' }) : std({ color: 0xe6eaf2, roughness: 0.16, name: 'DSBtnCir' }),
+    dsBtnCro: tex.dsBtnCro ? std({ map: tex.dsBtnCro, color: 0xffffff, roughness: 0.16, metalness: 0.08, name: 'DSBtnCro' }) : std({ color: 0xe6eaf2, roughness: 0.16, name: 'DSBtnCro' }),
+    dsBtnSqr: tex.dsBtnSqr ? std({ map: tex.dsBtnSqr, color: 0xffffff, roughness: 0.16, metalness: 0.08, name: 'DSBtnSqr' }) : std({ color: 0xe6eaf2, roughness: 0.16, name: 'DSBtnSqr' }),
     ...decorMaterials(),
   };
 }
@@ -1482,192 +1496,409 @@ function tvStandAFrame(g, F, w, d, h, o = {}) {
   const shelfTopY = shelfY + 0.012;
   if (innerW > 0.9 && shelfD > 0.30) {
     ps5Horizontal(g, F, -panelW * 0.52, shelfTopY, 0.01);
-    dualSense(g, F, panelW * 0.33, shelfTopY, 0.045, 0.18);
-    dualSense(g, F, panelW * 0.71, shelfTopY, 0.035, -0.22);
+    dualSense(g, F, panelW * 0.33, shelfTopY, 0.045, 0.18, 1);
+    dualSense(g, F, panelW * 0.71, shelfTopY, 0.035, -0.22, 2);
   }
 }
 
-/** High-detail horizontal PlayStation 5 console (39 x 26 x 10.4 cm) resting on baseY. */
+/** Build a smooth closed doubly-curved solid shell from top(u,v) & bot(u,v) surfaces, (u,v) in [-1,1]. */
+function curvedShell(uSeg, vSeg, topFn, botFn, mat) {
+  const nu = uSeg + 1, nv = vSeg + 1;
+  const pos = [], uvs = [], idx = [];
+  const pushGrid = (fn) => {
+    const base = pos.length / 3;
+    for (let j = 0; j < nv; j++) {
+      const v = -1 + (2 * j) / vSeg;
+      for (let i = 0; i < nu; i++) {
+        const u = -1 + (2 * i) / uSeg;
+        const p = fn(u, v);
+        pos.push(p[0], p[1], p[2]);
+        uvs.push((u + 1) * 0.5, (v + 1) * 0.5);
+      }
+    }
+    return base;
+  };
+  const topBase = pushGrid(topFn);
+  const botBase = pushGrid(botFn);
+  // Top face (+y normal: u goes +x, v goes +z, so (i,j)->(i,j+1)->(i+1,j+1) is +y)
+  for (let j = 0; j < vSeg; j++) {
+    for (let i = 0; i < uSeg; i++) {
+      const a = topBase + j * nu + i, b = a + 1, c = a + nu, d = c + 1;
+      idx.push(a, c, d, a, d, b);
+    }
+  }
+  // Bottom face (-y normal)
+  for (let j = 0; j < vSeg; j++) {
+    for (let i = 0; i < uSeg; i++) {
+      const a = botBase + j * nu + i, b = a + 1, c = a + nu, d = c + 1;
+      idx.push(a, d, c, a, b, d);
+    }
+  }
+  // Stitch all 4 perimeter rims cleanly with crisp bevel-like wall normals
+  const stitchStrip = (edgePts) => {
+    const base = pos.length / 3;
+    const last = Math.max(1, edgePts.length - 1);
+    edgePts.forEach(([tp, bp], k) => {
+      pos.push(tp[0], tp[1], tp[2], bp[0], bp[1], bp[2]);
+      uvs.push(k / last, 1, k / last, 0);
+    });
+    for (let k = 0; k < edgePts.length - 1; k++) {
+      const a = base + k * 2, b = a + 1, c = a + 2, d = a + 3;
+      idx.push(a, b, d, a, d, c);
+    }
+  };
+  const ptAt = (base, i, j) => { const o = (base + j * nu + i) * 3; return [pos[o], pos[o + 1], pos[o + 2]]; };
+  // Front edge (j = vSeg, i: 0 -> uSeg)
+  stitchStrip(Array.from({ length: nu }, (_, i) => [ptAt(topBase, i, vSeg), ptAt(botBase, i, vSeg)]));
+  // Back edge (j = 0, i: uSeg -> 0)
+  stitchStrip(Array.from({ length: nu }, (_, k) => { const i = uSeg - k; return [ptAt(topBase, i, 0), ptAt(botBase, i, 0)]; }));
+  // Right edge (i = uSeg, j: vSeg -> 0)
+  stitchStrip(Array.from({ length: nv }, (_, k) => { const j = vSeg - k; return [ptAt(topBase, uSeg, j), ptAt(botBase, uSeg, j)]; }));
+  // Left edge (i = 0, j: 0 -> vSeg)
+  stitchStrip(Array.from({ length: nv }, (_, j) => [ptAt(topBase, 0, j), ptAt(botBase, 0, j)]));
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+/** Studio-grade horizontal PlayStation 5 Disc Edition (39 x 26 x 10.6 cm) resting flush on baseY. */
 function ps5Horizontal(parent, F, cx, baseY, cz) {
   const p = new THREE.Group();
   p.position.set(cx, baseY, cz);
   parent.add(p);
 
-  const W = 0.39, D = 0.26, coreH = 0.064;
-  const standH = 0.009;
-  const coreY = standH + 0.016 + coreH / 2;
+  const W = 0.390, D = 0.260;
+  const standH = 0.008;
+  const midY = standH + 0.048; // vertical center of the glossy core
 
-  // Low-profile circular matte-black horizontal stand + rear clip
-  p.add(cyl(0.064, 0.068, standH, F.ps5TrimBlack, 0, standH / 2, 0, 24));
-  p.add(bit(0.045, 0.022, 0.012, F.ps5TrimBlack, 0, standH + 0.011, -D * 0.44));
+  // 1) Low-profile circular matte-black horizontal base + rear cradle hook gripping the lower wing
+  p.add(cyl(0.064, 0.068, standH, F.ps5TrimBlack, 0.008, standH / 2, -0.01, 28));
+  p.add(bit(0.050, 0.020, 0.012, F.ps5TrimBlack, 0.008, standH + 0.010, -D * 0.455));
 
-  // Glossy piano-black curved inner chassis core
-  const coreShape = new THREE.Shape();
-  const cw = W * 0.455, ch = coreH / 2;
-  coreShape.moveTo(-cw, -ch + 0.006);
-  coreShape.quadraticCurveTo(0, -ch - 0.005, cw, -ch + 0.006);
-  coreShape.quadraticCurveTo(cw + 0.008, 0, cw, ch - 0.006);
-  coreShape.quadraticCurveTo(0, ch + 0.009, -cw, ch - 0.006);
-  coreShape.quadraticCurveTo(-cw - 0.008, 0, -cw, -ch + 0.006);
-  const coreGeo = new THREE.ExtrudeGeometry(coreShape, { depth: D * 0.88, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.003, bevelSegments: 3, curveSegments: 16 });
-  coreGeo.translate(0, 0, -D * 0.44);
-  const core = new THREE.Mesh(coreGeo, F.ps5CoreBlack);
-  core.position.y = coreY;
-  core.castShadow = true; core.receiveShadow = true;
-  p.add(core);
+  // 2) Sculpted glossy piano-black curved inner chassis core (smooth double-curved shell receding behind the wings)
+  const coreEval = (u, v, isTop) => {
+    const front = (v + 1) * 0.5; // 0 = rear, 1 = front
+    // Taper width slightly toward front & rear corners for rounded bullet-nose profile
+    const edgeRound = Math.sqrt(Math.max(0.04, 1 - Math.pow(Math.abs(u), 10) * 0.16 - Math.pow(Math.abs(v), 10) * 0.16));
+    const x = u * (W * 0.448) * (0.94 + 0.06 * edgeRound);
+    // Gentle forward bow on the glossy nose, recessed ~1.4 cm behind the white wing tips
+    const zBow = 0.007 * (1 - u * u) * front;
+    const z = v * (D * 0.435) + zBow;
+    // Sleek arched crown across X, slightly thicker at front nose than rear exhaust
+    const halfH = (0.024 + 0.007 * (1 - u * u)) * (0.86 + 0.14 * front) * (0.72 + 0.28 * edgeRound);
+    const y = midY + (isTop ? halfH : -halfH);
+    return [x, y, z];
+  };
+  p.add(curvedShell(28, 18, (u, v) => coreEval(u, v, true), (u, v) => coreEval(u, v, false), F.ps5CoreBlack));
 
-  // Recessed matte-black intake louver vents along front upper & lower perimeter
-  for (let i = 0; i < 14; i++) {
-    const vx = -cw * 0.82 + (i / 13) * cw * 1.64;
-    p.add(bit(0.005, 0.007, 0.008, F.ps5TrimBlack, vx, coreY + ch - 0.002, D * 0.445));
-  }
-
-  // Iconic glowing PlayStation blue LED light strips flanking the curved glossy core
+  // 3) 22 angled black cooling louver fins wrapping both upper & lower front air-intake gaps
   for (const sy of [-1, 1]) {
-    const ledCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-cw * 0.90, coreY + sy * (ch - 0.002), D * 0.444),
-      new THREE.Vector3(-cw * 0.35, coreY + sy * (ch + 0.004), D * 0.447),
-      new THREE.Vector3(cw * 0.35, coreY + sy * (ch + 0.004), D * 0.447),
-      new THREE.Vector3(cw * 0.90, coreY + sy * (ch - 0.002), D * 0.444),
-    ]);
-    const led = new THREE.Mesh(new THREE.TubeGeometry(ledCurve, 22, 0.0022, 6, false), F.ps5LedBlue);
-    p.add(led);
+    for (let i = 0; i < 22; i++) {
+      const u = -0.86 + (i / 21) * 1.72;
+      const [fx, fy, fz] = coreEval(u, 0.96, sy > 0);
+      const fin = bit(0.0028, 0.009, 0.014, F.ps5TrimBlack, fx, fy + sy * 0.0035, fz - 0.002);
+      fin.rotation.y = u * 0.38;
+      p.add(fin);
+    }
   }
 
-  // Front glossy-center USB-A, USB-C ports + tiny power & eject micro-buttons
-  p.add(bit(0.013, 0.005, 0.003, F.metal, -0.025, coreY - 0.004, D * 0.446));
-  p.add(bit(0.009, 0.004, 0.003, F.metal, -0.006, coreY - 0.004, D * 0.446));
-  p.add(bit(0.011, 0.0025, 0.003, F.ps5TrimBlack, 0.022, coreY - 0.005, D * 0.446));
-  p.add(bit(0.009, 0.0025, 0.003, F.ps5TrimBlack, 0.040, coreY - 0.005, D * 0.446));
+  // 4) Iconic recessed glowing PlayStation blue LED strips + soft blue inner-wing light spill
+  for (const sy of [-1, 1]) {
+    const pts = [], spillPts = [];
+    for (let i = 0; i <= 20; i++) {
+      const u = -0.84 + (i / 20) * 1.68;
+      const [lx, ly, lz] = coreEval(u, 0.985, sy > 0);
+      pts.push(new THREE.Vector3(lx, ly + sy * 0.0025, lz + 0.001));
+      spillPts.push(new THREE.Vector3(lx, ly + sy * 0.006, lz + 0.006));
+    }
+    p.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.0019, 8, false), F.ps5LedBlue));
+    p.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spillPts), 24, 0.0052, 8, false), F.ps5BlueSpill));
+  }
 
-  // Sculpted matte-white UPPER curved wing faceplate (signature flared collar tips)
-  const topWing = new THREE.Shape();
-  const tw = W / 2;
-  topWing.moveTo(-tw, 0.006);
-  topWing.bezierCurveTo(-tw * 0.65, 0.016, tw * 0.65, 0.016, tw, 0.008);
-  topWing.lineTo(tw + 0.004, 0.015);
-  topWing.bezierCurveTo(tw * 0.65, 0.025, -tw * 0.65, 0.025, -tw - 0.004, 0.014);
-  topWing.closePath();
-  const topGeo = new THREE.ExtrudeGeometry(topWing, { depth: D, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 2, curveSegments: 20 });
-  topGeo.translate(0, 0, -D / 2);
-  const topShell = new THREE.Mesh(topGeo, F.ps5White);
-  topShell.position.y = coreY + ch - 0.006;
-  topShell.castShadow = true; topShell.receiveShadow = true;
-  p.add(topShell);
+  // 5) Authentic front I/O cluster on the glossy piano-black spine (USB-A, USB-C, Power & Eject bars)
+  const ioZ = D * 0.435 + 0.008;
+  p.add(bit(0.014, 0.0055, 0.003, F.ps5TrimBlack, -0.026, midY - 0.001, ioZ));
+  p.add(bit(0.011, 0.0018, 0.003, F.metal, -0.026, midY - 0.001, ioZ + 0.0008));
+  p.add(bit(0.0095, 0.0042, 0.003, F.metal, -0.006, midY - 0.001, ioZ));
+  p.add(bit(0.007, 0.0022, 0.003, F.ps5CoreBlack, -0.006, midY - 0.001, ioZ + 0.0008));
+  p.add(bit(0.012, 0.0024, 0.0035, F.ps5TrimBlack, 0.020, midY - 0.002, ioZ + 0.0005));
+  p.add(bit(0.010, 0.0024, 0.0035, F.ps5TrimBlack, 0.038, midY - 0.002, ioZ + 0.0005));
 
-  // Sculpted matte-white LOWER curved wing faceplate with Disc Edition contour bulge + optical disc slot
-  const botWing = new THREE.Shape();
-  botWing.moveTo(-tw, -0.005);
-  botWing.bezierCurveTo(-tw * 0.55, -0.013, 0.01, -0.014, tw * 0.35, -0.021);
-  botWing.bezierCurveTo(tw * 0.72, -0.024, tw * 0.94, -0.017, tw + 0.002, -0.006);
-  botWing.lineTo(tw - 0.003, 0.001);
-  botWing.bezierCurveTo(tw * 0.65, -0.007, -tw * 0.65, -0.007, -tw, 0.002);
-  botWing.closePath();
-  const botGeo = new THREE.ExtrudeGeometry(botWing, { depth: D, bevelEnabled: true, bevelThickness: 0.0025, bevelSize: 0.002, bevelSegments: 2, curveSegments: 20 });
-  botGeo.translate(0, 0, -D / 2);
-  const botShell = new THREE.Mesh(botGeo, F.ps5White);
-  botShell.position.y = coreY - ch + 0.008;
-  botShell.castShadow = true; botShell.receiveShadow = true;
-  p.add(botShell);
+  // 6) Sculpted matte-white UPPER doubly-curved floating wing shell (flared upturned front collar corners!)
+  const wingThick = 0.0048;
+  const topWingEval = (u, v, outer) => {
+    const front = (v + 1) * 0.5; // 0 = rear, 1 = front
+    // Iconic wider swept front tips flaring subtly outward at the corners
+    const tipFlare = u * u * Math.pow(front, 1.5);
+    const x = u * (W / 2) * (0.955 + 0.055 * front + 0.02 * tipFlare);
+    // Curved bow front edge + slight swept corner overhang
+    const zBow = (0.010 * (1 - u * u) + 0.009 * tipFlare) * front;
+    const z = v * (D / 2) * (0.97 + 0.03 * Math.abs(u)) + zBow * 0.55;
+    // Signature PS5 double-S surface: smooth crown in center, sweeping UP at the front-left & front-right collar wings!
+    const centerCrown = 0.006 * (1 - u * u * 0.85);
+    const collarLift = 0.0145 * Math.pow(Math.abs(u), 2.1) * Math.pow(front, 1.7);
+    const rearTaper = -0.005 * (1 - front);
+    const baseY0 = midY + 0.031 + centerCrown + collarLift + rearTaper;
+    return [x, baseY0 + (outer ? wingThick : 0), z];
+  };
+  p.add(curvedShell(36, 24, (u, v) => topWingEval(u, v, true), (u, v) => topWingEval(u, v, false), F.ps5White));
 
-  // Optical Blu-ray disc slot on the lower-right curved front lip
-  p.add(bit(0.125, 0.0032, 0.006, F.ps5CoreBlack, tw * 0.42, coreY - ch - 0.007, D / 2 + 0.001));
+  // Subtle laser-etched PlayStation emblem on the top-left corner of the upper white wing
+  if (F.ps5PlateDecal) {
+    const [lx, ly, lz] = topWingEval(-0.74, 0.66, true);
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.024, 0.024), F.ps5PlateDecal);
+    logo.rotation.x = -Math.PI / 2;
+    logo.position.set(lx, ly + 0.0012, lz);
+    p.add(logo);
+  }
+
+  // 7) Sculpted matte-white LOWER doubly-curved wing shell with authentic asymmetric Disc Edition bulge
+  const botWingEval = (u, v, outer) => {
+    const front = (v + 1) * 0.5;
+    const tipFlare = u * u * Math.pow(front, 1.5);
+    const x = u * (W / 2) * (0.955 + 0.055 * front + 0.018 * tipFlare);
+    const zBow = (0.009 * (1 - u * u) + 0.008 * tipFlare) * front;
+    const z = v * (D / 2) * (0.97 + 0.03 * Math.abs(u)) + zBow * 0.52;
+    // Smooth optical disc-drive swell on the right half (u in [0.02, 0.94])
+    const discSwell = u > -0.05 ? Math.sin(Math.min(1, (u + 0.05) / 1.02) * Math.PI) * 0.0135 * (0.45 + 0.55 * front) : 0;
+    const collarDrop = 0.011 * Math.pow(Math.abs(u), 2.1) * Math.pow(front, 1.6);
+    const baseY0 = midY - 0.030 - 0.004 * (1 - u * u) - collarDrop - discSwell;
+    // Ensure lower shell never drops below stand clearance (baseY = 0)
+    const yClamped = Math.max(0.004, baseY0 + (outer ? -wingThick : 0));
+    return [x, yClamped, z];
+  };
+  p.add(curvedShell(36, 24, (u, v) => botWingEval(u, v, false), (u, v) => botWingEval(u, v, true), F.ps5White));
+
+  // Precision-recessed optical Blu-ray disc slot bezel along the front face of the lower-right disc bulge
+  const [, slotY, slotZ] = botWingEval(0.46, 0.99, true);
+  p.add(bit(0.128, 0.0052, 0.006, F.ps5TrimBlack, 0.088, slotY + 0.009, slotZ - 0.001));
+  p.add(bit(0.122, 0.0026, 0.007, F.ps5CoreBlack, 0.088, slotY + 0.009, slotZ + 0.0005));
 }
 
-/** High-detail PlayStation 5 DualSense wireless controller (16.0 x 10.6 x 6.6 cm) resting on baseY. */
-function dualSense(parent, F, cx, baseY, cz, yaw = 0) {
+/** Smooth lofted tube with explicit per-station radius/ellipse profile and closed rounded caps. */
+function loftedGrip(curve, radiiFn, segT, segR, mat) {
+  const frames = curve.computeFrenetFrames(segT, false);
+  const pos = [], uvs = [], idx = [];
+  const pts = curve.getSpacedPoints(segT);
+  for (let i = 0; i <= segT; i++) {
+    const t = i / segT;
+    const [rx, ry] = radiiFn(t);
+    const P = pts[i], N = frames.normals[i], B = frames.binormals[i];
+    for (let j = 0; j < segR; j++) {
+      const a = (j / segR) * Math.PI * 2;
+      const ca = Math.cos(a) * rx, sa = Math.sin(a) * ry;
+      pos.push(P.x + N.x * ca + B.x * sa, P.y + N.y * ca + B.y * sa, P.z + N.z * ca + B.z * sa);
+      uvs.push(j / segR, t);
+    }
+  }
+  for (let i = 0; i < segT; i++) {
+    for (let j = 0; j < segR; j++) {
+      const a = i * segR + j, b = i * segR + (j + 1) % segR;
+      const c = a + segR, d = b + segR;
+      idx.push(a, c, d, a, d, b);
+    }
+  }
+  // Smooth end caps
+  const capEnd = (ringIdx, tip, flip) => {
+    const ci = pos.length / 3;
+    pos.push(tip.x, tip.y, tip.z);
+    uvs.push(0.5, ringIdx === 0 ? 0 : 1);
+    for (let j = 0; j < segR; j++) {
+      const a = ringIdx * segR + j, b = ringIdx * segR + (j + 1) % segR;
+      if (flip) idx.push(ci, b, a); else idx.push(ci, a, b);
+    }
+  };
+  capEnd(0, pts[0], true);
+  capEnd(segT, pts[segT], false);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const n = geo.attributes.normal;
+  for (let i = 0; i < n.count; i++) if (Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) < 0.5) n.setXYZ(i, 0, 0, 1);
+  const m = new THREE.Mesh(geo, mat);
+  m.castShadow = m.receiveShadow = true;
+  return m;
+}
+
+/** Studio-grade PlayStation 5 DualSense wireless controller (16.0 x 10.6 x 6.6 cm) resting flush on baseY. */
+function dualSense(parent, F, cx, baseY, cz, yaw = 0, player = 1) {
   const c = new THREE.Group();
-  c.position.set(cx, baseY + 0.0375, cz);
-  c.rotation.set(0.14, yaw, 0);
+  c.position.set(cx, baseY + 0.036, cz);
+  c.rotation.set(0.15, yaw, 0);
   parent.add(c);
 
-  // Sculpted main white body bridge + curved central glossy-black lower palm trim
-  const body = superBox(0.114, 0.032, 0.062, F.ps5White, 3.2, 2.2, 20, 10);
-  body.position.set(0, 0.002, -0.006);
-  c.add(body);
+  // 1) Continuous sculpted white upper body bridge + smooth rounded face wings
+  const bridge = superBox(0.118, 0.033, 0.060, F.ps5White, 3.0, 2.3, 28, 14);
+  bridge.position.set(0, 0.002, -0.007);
+  c.add(bridge);
 
-  const trim = superBox(0.084, 0.024, 0.056, F.ps5CoreBlack, 3.0, 2.2, 18, 8);
-  trim.position.set(0, -0.005, 0.009);
-  c.add(trim);
+  // Iconic glossy-black DualSense "V-tuxedo" central lower faceplate wrapping cleanly around both analog wells
+  const vPlateShape = new THREE.Shape();
+  vPlateShape.moveTo(-0.044, -0.012);
+  vPlateShape.quadraticCurveTo(-0.047, 0.012, -0.034, 0.028);
+  vPlateShape.quadraticCurveTo(0, 0.036, 0.034, 0.028);
+  vPlateShape.quadraticCurveTo(0.047, 0.012, 0.044, -0.012);
+  vPlateShape.lineTo(0.032, -0.026);
+  vPlateShape.lineTo(-0.032, -0.026);
+  vPlateShape.closePath();
+  const vGeo = new THREE.ExtrudeGeometry(vPlateShape, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.0045, bevelSize: 0.004, bevelSegments: 4, curveSegments: 16 });
+  vGeo.rotateX(Math.PI / 2);
+  const vPlate = new THREE.Mesh(vGeo, F.ps5CoreBlack);
+  vPlate.position.set(0, 0.012, 0.007);
+  vPlate.castShadow = vPlate.receiveShadow = true;
+  c.add(vPlate);
 
-  // Left & right ergonomic tapered hand grips (white outer shell + matte-black inner lower wrap)
+  // LatheGeometry concave rubberized thumbstick cap profile (shared for left & right sticks)
+  const stickCapProf = [
+    [0.0002, 0.000], [0.0048, 0.000], [0.0088, 0.0012], [0.0102, 0.0036],
+    [0.0094, 0.0044], [0.0072, 0.0036], [0.0036, 0.0028], [0.0002, 0.0026],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const stickCapGeo = new THREE.LatheGeometry(stickCapProf, 24);
+  stickCapGeo.computeVertexNormals();
+  const sn = stickCapGeo.attributes.normal;
+  for (let i = 0; i < sn.count; i++) if (Math.hypot(sn.getX(i), sn.getY(i), sn.getZ(i)) < 0.5) sn.setXYZ(i, 0, 1, 0);
+
+  // 2) Left & right continuously lofted ergonomic curved handles, glossy stick wells, triggers & bumpers
   for (const s of [-1, 1]) {
-    // Upper shoulder lobe
-    const lobe = superBox(0.044, 0.034, 0.048, F.ps5White, 2.4, 2.2, 16, 10);
-    lobe.position.set(s * 0.050, 0.001, -0.008);
-    c.add(lobe);
+    // Rounded upper palm shoulder hub blending seamlessly into the handle
+    const hub = superBox(0.048, 0.036, 0.052, F.ps5White, 2.3, 2.2, 22, 12);
+    hub.position.set(s * 0.050, 0.0015, -0.007);
+    c.add(hub);
 
-    // Swept tapered grip horn pointing forward-outward & slightly downward
-    const gripCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(s * 0.050, 0.000, -0.004),
-      new THREE.Vector3(s * 0.058, -0.006, 0.024),
-      new THREE.Vector3(s * 0.064, -0.016, 0.046),
+    // Smooth curved & subtly bulbous DualSense handle lofted along a 3D ergonomic spine
+    const handleCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(s * 0.048, 0.002, -0.008),
+      new THREE.Vector3(s * 0.055, -0.003, 0.014),
+      new THREE.Vector3(s * 0.062, -0.010, 0.034),
+      new THREE.Vector3(s * 0.065, -0.017, 0.049),
     ]);
-    const gripGeo = new THREE.TubeGeometry(gripCurve, 12, 0.0155, 14, false);
-    const gp = gripGeo.attributes.position;
-    for (let i = 0; i < gp.count; i++) {
-      const gz = gp.getZ(i);
-      const t = THREE.MathUtils.clamp((gz + 0.004) / 0.052, 0, 1);
-      const shrink = 1 - t * 0.24;
-      const cx0 = s * (0.050 + t * 0.014);
-      const cy0 = -t * 0.016;
-      gp.setXYZ(i, cx0 + (gp.getX(i) - cx0) * shrink, cy0 + (gp.getY(i) - cy0) * shrink, gz);
-    }
-    gripGeo.computeVertexNormals();
-    const grip = new THREE.Mesh(gripGeo, F.ps5White);
-    grip.castShadow = true; grip.receiveShadow = true;
-    c.add(grip);
+    c.add(loftedGrip(handleCurve, (t) => {
+      // Gently tapers through palm, bulbous rounded tip right before end cap
+      const bulge = Math.sin(t * Math.PI) * 0.0022;
+      const tip = t > 0.82 ? Math.sqrt(Math.max(0.06, 1 - Math.pow((t - 0.82) / 0.18, 2))) : 1;
+      const r0 = (0.0175 - t * 0.0042 + bulge) * tip;
+      return [r0 * 1.06, r0 * 0.94];
+    }, 20, 18, F.ps5White));
 
-    // Rounded grip tip cap
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0118, 12, 10), F.ps5White);
-    cap.position.set(s * 0.064, -0.016, 0.046);
-    c.add(cap);
+    // Matte micro-textured black inner-handle palm collar (signature two-tone DualSense wrap!)
+    const collarCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(s * 0.038, -0.004, 0.008),
+      new THREE.Vector3(s * 0.048, -0.009, 0.025),
+      new THREE.Vector3(s * 0.054, -0.014, 0.037),
+    ]);
+    c.add(loftedGrip(collarCurve, (t) => {
+      const r0 = 0.0115 * (1 - t * 0.35);
+      return [r0, r0 * 0.85];
+    }, 10, 12, F.ps5TrimBlack));
 
-    // Matte-black inner palm collar wrap between center trim and white grip
-    const innerGrip = cyl(0.011, 0.009, 0.034, F.ps5TrimBlack, s * 0.046, -0.008, 0.020, 12);
-    innerGrip.rotation.set(Math.PI / 2 - 0.26, 0, -s * 0.22);
-    c.add(innerGrip);
+    // Swept ergonomic L1 / R1 matte-black shoulder bumper
+    const l1 = superBox(0.032, 0.010, 0.013, F.ps5TrimBlack, 2.8, 2.2, 16, 8);
+    l1.position.set(s * 0.048, 0.009, -0.033);
+    l1.rotation.y = -s * 0.18;
+    c.add(l1);
 
-    // L1 / R1 matte-black shoulder bumpers & curved L2 / R2 adaptive triggers
-    c.add(bit(0.028, 0.009, 0.012, F.ps5TrimBlack, s * 0.048, 0.009, -0.034));
-    const trig = box(0.024, 0.015, 0.014, F.ps5TrimBlack, s * 0.048, -0.004, -0.038, false);
-    trig.rotation.x = 0.35;
-    c.add(trig);
+    // Deep curved concave L2 / R2 adaptive trigger projecting rearward
+    const l2 = superBox(0.025, 0.018, 0.015, F.ps5TrimBlack, 2.6, 2.2, 16, 8);
+    l2.position.set(s * 0.048, -0.005, -0.037);
+    l2.rotation.set(0.42, -s * 0.18, 0);
+    c.add(l2);
 
-    // Symmetrical black analog thumbsticks (dome + stalk + concave cap)
-    const sx = s * 0.026, sz = 0.016;
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.010, 12, 8), F.ps5TrimBlack);
-    dome.position.set(sx, 0.009, sz);
+    // Recessed glossy ring bezel + matte gimbal dome + stalk + LatheGeometry concave thumbstick cap
+    const sx = s * 0.0255, sz = 0.017;
+    const well = new THREE.Mesh(new THREE.TorusGeometry(0.0115, 0.0014, 8, 20), F.ps5TrimBlack);
+    well.rotation.x = Math.PI / 2;
+    well.position.set(sx, 0.0135, sz);
+    c.add(well);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.0102, 16, 10), F.ps5TrimBlack);
+    dome.position.set(sx, 0.0085, sz);
     c.add(dome);
-    c.add(cyl(0.0045, 0.0055, 0.011, F.ps5TrimBlack, sx, 0.017, sz, 10));
-    c.add(cyl(0.0095, 0.0088, 0.0038, F.ps5TrimBlack, sx, 0.023, sz, 16));
+    c.add(cyl(0.0042, 0.0052, 0.012, F.ps5CoreBlack, sx, 0.017, sz, 14));
+    const cap = new THREE.Mesh(stickCapGeo, F.ps5Rubber);
+    cap.position.set(sx, 0.0215, sz);
+    cap.castShadow = true;
+    c.add(cap);
   }
 
-  // Iconic angled white center Touchpad + glowing cyan-blue DualSense lightbars on left & right edges
-  c.add(bit(0.048, 0.006, 0.028, F.ps5White, 0, 0.0165, -0.014));
+  // 3) Authentic rounded-trapezoid capacitive Touchpad (wider at top, narrower at bottom)
+  const tpShape = new THREE.Shape();
+  tpShape.moveTo(-0.0245, -0.0145);
+  tpShape.lineTo(0.0245, -0.0145);
+  tpShape.lineTo(0.0205, 0.0145);
+  tpShape.lineTo(-0.0205, 0.0145);
+  tpShape.closePath();
+  const tpGeo = new THREE.ExtrudeGeometry(tpShape, { depth: 0.005, bevelEnabled: true, bevelThickness: 0.0016, bevelSize: 0.0016, bevelSegments: 3 });
+  tpGeo.rotateX(Math.PI / 2);
+  const tp = new THREE.Mesh(tpGeo, F.ps5White);
+  tp.position.set(0, 0.0205, -0.0135);
+  tp.castShadow = tp.receiveShadow = true;
+  c.add(tp);
+
+  // Recessed black touchpad moat + angled glowing cyan-blue DualSense lightbars along left & right edges
+  const tpWell = new THREE.Mesh(tpGeo, F.ps5CoreBlack);
+  tpWell.scale.set(1.09, 1.0, 1.07);
+  tpWell.position.set(0, 0.0188, -0.0135);
+  c.add(tpWell);
+
   for (const s of [-1, 1]) {
-    const bar = bit(0.0024, 0.003, 0.027, F.ps5LedBlue, s * 0.0255, 0.0175, -0.014);
-    bar.rotation.y = s * 0.14;
-    c.add(bar);
-    // Create & Options micro pill buttons
-    c.add(bit(0.0035, 0.004, 0.009, F.ps5ButtonGlass, s * 0.033, 0.017, -0.020));
+    const barCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(s * 0.0260, 0.0185, -0.0280),
+      new THREE.Vector3(s * 0.0242, 0.0188, -0.0135),
+      new THREE.Vector3(s * 0.0222, 0.0185, 0.0010),
+    ]);
+    c.add(new THREE.Mesh(new THREE.TubeGeometry(barCurve, 12, 0.0015, 8, false), F.ps5LedBlue));
+    // Slanted translucent Create & Options micro-pill buttons
+    const pill = superBox(0.0036, 0.0042, 0.0095, F.ps5ButtonGlass, 2.4, 2.0, 10, 6);
+    pill.position.set(s * 0.0325, 0.0185, -0.0195);
+    pill.rotation.y = s * 0.14;
+    c.add(pill);
   }
 
-  // Left D-pad (4 crisp directional paddles)
-  const dx = -0.049, dz = -0.006;
-  for (const [ox, oz] of [[0, -0.0085], [0, 0.0085], [-0.0085, 0], [0.0085, 0]]) {
-    c.add(bit(0.0065, 0.0045, 0.0065, F.ps5ButtonGlass, dx + ox, 0.0175, dz + oz));
+  // Player indicator white LED dot(s) at bottom center of touchpad (1 dot = Player 1, 2 dots = Player 2)
+  const pDots = player === 2 ? [-0.0036, 0.0036] : [0];
+  for (const px of pDots) c.add(bit(0.0022, 0.0014, 0.0018, F.ps5LedWhite, px, 0.0216, -0.0015));
+
+  // 4) Left D-pad: 4 contoured inward-tilted crystal-clear directional keys
+  const dx = -0.050, dz = -0.0065;
+  for (const [ox, oz, rx, rz] of [
+    [0, -0.0090, 0.18, 0],
+    [0, 0.0090, -0.18, 0],
+    [-0.0090, 0, 0, -0.18],
+    [0.0090, 0, 0, 0.18],
+  ]) {
+    const k = superBox(0.0072, 0.0052, 0.0072, F.ps5ButtonGlass, 3.0, 2.2, 10, 6);
+    k.position.set(dx + ox, 0.0192, dz + oz);
+    k.rotation.set(rx, 0, rz);
+    c.add(k);
   }
 
-  // Right 4 face buttons (△ ○ × □)
-  const bx = 0.049, bz = -0.006;
-  for (const [ox, oz] of [[0, -0.0095], [0, 0.0095], [-0.0095, 0], [0.0095, 0]]) {
-    c.add(cyl(0.0042, 0.0044, 0.0045, F.ps5ButtonGlass, bx + ox, 0.0175, bz + oz, 12));
+  // 5) Right Action Cluster: 4 crystal-clear glossy domed caps with crisp △ ○ × □ icons
+  const bx = 0.050, bz = -0.0065;
+  for (const [ox, oz, mat] of [
+    [0, -0.0100, F.dsBtnTri],
+    [0.0100, 0, F.dsBtnCir],
+    [0, 0.0100, F.dsBtnCro],
+    [-0.0100, 0, F.dsBtnSqr],
+  ]) {
+    c.add(cyl(0.0044, 0.0047, 0.0048, F.ps5ButtonGlass, bx + ox, 0.0188, bz + oz, 16));
+    const capTop = new THREE.Mesh(new THREE.CircleGeometry(0.0043, 16), mat);
+    capTop.rotation.x = -Math.PI / 2;
+    capTop.position.set(bx + ox, 0.0214, bz + oz);
+    c.add(capTop);
   }
 
-  // Tiny center PS button + mute LED bar between the analog sticks
-  c.add(cyl(0.0045, 0.0045, 0.003, F.ps5CoreBlack, 0, 0.012, 0.016, 12));
-  c.add(bit(0.007, 0.002, 0.0025, F.ps5TrimBlack, 0, 0.011, 0.025));
+  // 6) Center details: micro speaker grille dots, sculpted PS logo button, mute button & top USB-C port
+  for (let i = -2; i <= 2; i++) c.add(bit(0.0012, 0.001, 0.0012, F.ps5TrimBlack, i * 0.0026, 0.0168, 0.0065));
+  c.add(cyl(0.0048, 0.0048, 0.0026, F.ps5CoreBlack, 0, 0.0165, 0.0165, 16));
+  c.add(bit(0.0075, 0.0018, 0.0024, F.ps5ButtonGlass, 0, 0.0162, 0.0245));
+  c.add(bit(0.0095, 0.0038, 0.0025, F.metal, 0, 0.0075, -0.0375));
 }
 
 const chairColMat = (F, color) => ({ black: F.chairBlack, grey: F.chairGrey, red: F.chairRed }[color] ?? F.chairRed);
