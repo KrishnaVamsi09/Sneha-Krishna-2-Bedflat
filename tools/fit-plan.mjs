@@ -662,6 +662,34 @@ const plan = {
   overlay: { image: 'assets/floorplan-overlay.png', size: [r4(2336 * k), r4(1512 * k)], centre: P([2336 * k / 2, 1512 * k / 2]) },
   report,
 };
+const overridesPath = path.join(ROOT, 'data/layout-overrides.json');
+if (fs.existsSync(overridesPath)) {
+  const ov = JSON.parse(fs.readFileSync(overridesPath, 'utf8'));
+  for (const f of plan.furniture) {
+    const s = ov[f.id];
+    if (!s) continue;
+    if (Array.isArray(s.p)) f.pos = s.p.slice();
+    if (typeof s.r === 'number') f.rot = s.r;
+    if (s.w && s.d && s.h) {
+      if (f.opts?.mainDepth) f.opts.mainDepth *= s.d / f.d;
+      if (f.opts?.chaiseW) f.opts.chaiseW *= s.w / f.w;
+      f.w = s.w; f.d = s.d; f.h = s.h;
+    }
+    if (typeof s.hidden === 'boolean') f.opts = { ...f.opts, hidden: s.hidden };
+    if (s.tv && f.opts?.tv) {
+      f.opts = { ...f.opts, tv: s.tv };
+      f.name = f.name.replace(/\d+["″]\s*TV/, `${s.tv}" TV`);
+    }
+    if (typeof s.open === 'boolean' && (f.type === 'ottoman-bed' || f.type === 'wardrobe-sliding')) f.opts = { ...f.opts, open: s.open };
+    if (s.sofaMode && f.type === 'sofa-chaise') f.opts = { ...f.opts, mode: s.sofaMode };
+    if (typeof s.lamp === 'boolean' && f.type === 'chest-storklinta') f.opts = { ...f.opts, lamp: s.lamp };
+    if (s.boardSize && f.type === 'whiteboard-rolling') {
+      f.opts = { ...f.opts, size: s.boardSize };
+      f.name = `Rolling whiteboard (${s.boardSize} cm)`;
+    }
+    if (s.chairColor && (f.type === 'wing-chair' || f.type === 'footstool-storage')) f.opts = { ...f.opts, color: s.chairColor };
+  }
+}
 fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'data/plan.json'), JSON.stringify(plan, null, 1));
 const tot = rooms.reduce((s, r) => s + r.area, 0);

@@ -131,8 +131,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
     group.add(it.obj);
   }
 
-  function save() {
-    if (readOnly) return;
+  function serializeLayout() {
     const out = {};
     for (const it of items) {
       const sized = it.def.w !== it.base.w || it.def.d !== it.base.d || it.def.h !== it.base.h;
@@ -156,7 +155,12 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
         ...(chairColChanged ? { chairColor: it.def.opts.color } : {}),
       };
     }
-    try { localStorage.setItem(STORE, JSON.stringify(out)); } catch { /* private mode etc. */ }
+    return out;
+  }
+
+  function save() {
+    if (readOnly) return;
+    try { localStorage.setItem(STORE, JSON.stringify(serializeLayout())); } catch { /* private mode etc. */ }
   }
 
   function collisions(it) {
@@ -350,6 +354,18 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
     return true;
   }
   undoBtn?.addEventListener('click', () => undo());
+  const copyBtn = $('#furnCopy');
+  copyBtn?.addEventListener('click', async () => {
+    const json = JSON.stringify(serializeLayout());
+    try {
+      await navigator.clipboard.writeText(json);
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => { copyBtn.textContent = prev; }, 1600);
+    } catch {
+      window.prompt('Copy this layout JSON:', json);
+    }
+  });
 
   const tvItem = () => items.find((i) => i.def.opts?.tv);
   const bedItem = () => items.find((i) => i.def.type === 'ottoman-bed');
