@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2 Bedroom Flat – 3D</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 15 16 4l12 11v13H4z' fill='%232f6f8f'/%3E%3Cpath d='M13 28v-8h6v8' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/"
+      }
+    }
+  </script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <aside id="panel" aria-label="Controls">
+    <header>
+      <div>
+        <h1>2 Bedroom Flat</h1>
+        <p class="sub" id="subtitle">Interactive 3D model from the agent's floor plan</p>
+      </div>
+      <button id="panelClose" class="icon-btn" aria-label="Hide panel" title="Hide panel">&times;</button>
+    </header>
+
+    <section>
+      <h2>View</h2>
+      <div class="seg">
+        <button data-view="home" title="3D overview (R)">3D</button>
+        <button data-view="top" title="Plan view from above (T)">Top</button>
+        <button data-view="front" title="View from the front door side">Front</button>
+        <button data-view="walk" title="First-person walk inside the flat (V)">Walk</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Wall height <output id="wallHeightOut">2.40 m</output></h2>
+      <input type="range" id="wallHeight" min="0.3" max="2.4" step="0.05" value="2.4" aria-label="Wall height">
+      <div class="chips">
+        <button data-h="2.4">Full 2.4 m</button>
+        <button data-h="1.2">Cutaway</button>
+        <button data-h="0.3">Plan</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Show</h2>
+      <label class="toggle"><input type="checkbox" id="optLabels"><span>Room labels</span><kbd>L</kbd></label>
+      <label class="toggle"><input type="checkbox" id="optDoors"><span>Doors open</span><kbd>D</kbd></label>
+      <label class="toggle"><input type="checkbox" id="optPlanColours"><span>Plan colours</span></label>
+      <label class="toggle"><input type="checkbox" id="optOverlay"><span>Original plan overlay</span></label>
+    </section>
+
+    <section>
+      <h2>Furniture <span class="muted edit-only">click a piece, then drag</span><span class="muted view-only">view only · click to zoom</span></h2>
+      <label class="toggle"><input type="checkbox" id="optFurniture" checked><span>Show furniture</span><kbd>F</kbd></label>
+      <label class="toggle edit-only"><input type="checkbox" id="optSnap" checked><span>Snap to walls</span></label>
+      <div class="row-control">
+        <span>TV size</span>
+        <div class="seg" role="group" aria-label="TV size">
+          <button data-tv="55" title="55-inch TV (122 × 69 cm)">55″</button>
+          <button data-tv="65" title="65-inch TV (144 × 81 cm)">65″</button>
+        </div>
+      </div>
+      <div class="row-control">
+        <span>Bed storage</span>
+        <div class="seg" role="group" aria-label="Ottoman bed storage">
+          <button data-bed="closed" title="Close ottoman bed">Closed</button>
+          <button data-bed="open" title="Lift ottoman bed to view 151 × 201 × 27 cm storage">Open</button>
+        </div>
+      </div>
+      <div class="row-control">
+        <span>Bedside lamps</span>
+        <div class="seg" role="group" aria-label="Bedroom 1 bedside lamps">
+          <button data-lamps="on" title="Show both bedside lamps in Bedroom 1">On</button>
+          <button data-lamps="off" title="Remove both bedside lamps in Bedroom 1">Off</button>
+        </div>
+      </div>
+      <div class="row-control">
+        <span>Whiteboard</span>
+        <div class="seg" role="group" aria-label="Bedroom 2 whiteboard size">
+          <button data-board="120" title="120 × 90 cm board (126 × 54 × 181 cm stand)">120 cm</button>
+          <button data-board="180" title="180 × 90 cm board (186 × 54 × 188 cm stand)">180 cm</button>
+        </div>
+      </div>
+      <div class="row-control">
+        <span>Chair colour</span>
+        <div class="seg" role="group" aria-label="Bedroom 2 wing chair and footstool colour">
+          <button data-chair-col="black" title="Black fabric">Black</button>
+          <button data-chair-col="red" title="Red fabric">Red</button>
+          <button data-chair-col="grey" title="Grey fabric">Grey</button>
+        </div>
+      </div>
+      <div class="row-control">
+        <span>Wardrobe doors</span>
+        <div class="seg" role="group" aria-label="Bedroom 2 sliding wardrobe doors">
+          <button data-ward="closed" title="Close sliding wardrobe doors">Closed</button>
+          <button data-ward="open" title="Slide doors open to view inside">Open</button>
+        </div>
+      </div>
+      <ul id="furnList"></ul>
+      <div class="seg edit-only">
+        <button id="furnUndo" title="Undo last furniture change (⌘Z / Ctrl+Z)" disabled>Undo</button>
+        <button id="furnReset">Reset layout</button>
+      </div>
+      <p class="hint edit-only"><kbd>Q</kbd> / <kbd>E</kbd> rotate 15° (with Shift: 90°) · arrow keys nudge 1 cm (Shift: 10 cm) · <kbd>⌘Z</kbd> undo · <kbd>Delete</kbd> hides · <kbd>Esc</kbd> deselects. Hold <kbd>Alt</kbd> while dragging to stop snapping. Your layout is saved in this browser.</p>
+    </section>
+
+    <section>
+      <h2>Measure</h2>
+      <div class="seg">
+        <button id="measureBtn" title="Measure a distance (M)">Measure</button>
+        <button id="clearMeasure">Clear</button>
+      </div>
+      <p class="hint" id="measureHint">Click two points on the floor to measure between them.</p>
+    </section>
+
+    <section>
+      <h2>Rooms <span class="muted">stated by agent · model</span></h2>
+      <ul id="roomList"></ul>
+    </section>
+
+    <section>
+      <details id="notesBox">
+        <summary>Accuracy notes</summary>
+        <div id="notes"></div>
+      </details>
+    </section>
+
+    <section class="foot edit-only">
+      <button id="downloadGlb" class="primary">Download 3D model (.glb)</button>
+    </section>
+  </aside>
+
+  <main id="viewport">
+    <button id="panelOpen" class="icon-btn floating" aria-label="Show panel" title="Show panel">&#9776;</button>
+    <button id="pegman" aria-label="Drag and drop to walk inside" title="Drag &amp; drop onto any room to enter 1st-person view (or click to walk)">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <circle cx="12" cy="4.8" r="2.4" fill="currentColor"/>
+        <path d="M9.5 8.5h5c1.1 0 2 .9 2 2v4.3c0 .6-.5 1.1-1.1 1.1h-.7v5.1c0 .6-.5 1-1.1 1h-.6v-5.5h-2v5.5h-.6c-.6 0-1.1-.4-1.1-1v-5.1h-.7c-.6 0-1.1-.5-1.1-1.1v-4.3c0-1.1.9-2 2-2z" fill="currentColor"/>
+      </svg>
+      <span>Drop to walk</span>
+    </button>
+    <div id="pegmanGhost" hidden>
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+        <circle cx="12" cy="4.8" r="2.4" fill="currentColor"/>
+        <path d="M9.5 8.5h5c1.1 0 2 .9 2 2v4.3c0 .6-.5 1.1-1.1 1.1h-.7v5.1c0 .6-.5 1-1.1 1h-.6v-5.5h-2v5.5h-.6c-.6 0-1.1-.4-1.1-1v-5.1h-.7c-.6 0-1.1-.5-1.1-1.1v-4.3c0-1.1.9-2 2-2z" fill="currentColor"/>
+      </svg>
+      <span id="pegmanHint">Drop on any room</span>
+    </div>
+    <div id="help">
+      <span><b>Drag</b> orbit</span><span><b>Right-drag</b> / <b>Shift-drag</b> pan</span><span><b>Scroll</b> zoom</span><span><b>Double-click</b> focus</span><span><b>V</b> walk inside</span>
+    </div>
+    <div id="walkBar" hidden>
+      <div class="wk-row">
+        <span class="wk-badge" id="wkRoom">Lounge/Diner</span>
+        <div class="wk-group" role="group" aria-label="Eye height">
+          <button data-posture="stand" class="active" title="Standing eye level 1.65 m (C)">Stand</button>
+          <button data-posture="sit" title="Seated eye level 1.12 m (C)">Sit</button>
+        </div>
+        <button id="wkLock" title="Lock mouse for free look (Esc to unlock)">Mouse look</button>
+        <button id="wkExit" class="primary" title="Back to 3D view (Esc)">Exit walk</button>
+      </div>
+      <div class="wk-hint"><b>WASD</b> / <b>Arrows</b> walk · <b>Drag</b> look · <b>Click floor</b> walk there · <b>Q</b>/<b>E</b> turn · <b>Shift</b> faster · <b>Esc</b> exit</div>
+    </div>
+    <div id="tooltip" role="status"></div>
+    <div id="furnBar" hidden>
+      <div class="fb-head"><b id="fbName"></b><span id="fbWarn"></span></div>
+      <div class="fb-row">
+        <label>W <input type="number" id="fbW" min="2" max="500" step="1"></label>
+        <label>D <input type="number" id="fbD" min="2" max="500" step="1"></label>
+        <label>H <input type="number" id="fbH" min="2" max="500" step="1"></label>
+        <span class="unit">cm</span>
+      </div>
+      <div class="fb-row" id="fbTvRow" hidden>
+        <span class="unit">TV size</span>
+        <button data-tv="55" title="55-inch TV (122 × 69 cm)">55″</button>
+        <button data-tv="65" title="65-inch TV (144 × 81 cm)">65″</button>
+      </div>
+      <div class="fb-row" id="fbBedRow" hidden>
+        <span class="unit">Ottoman storage</span>
+        <button data-bed="closed" title="Close ottoman bed">Closed</button>
+        <button data-bed="open" title="Lift ottoman bed to view 151 × 201 × 27 cm storage">Open</button>
+      </div>
+      <div class="fb-row" id="fbSofaRow" hidden>
+        <span class="unit">FRIHETEN</span>
+        <button data-sofa="sofa" title="Corner sofa mode">Sofa</button>
+        <button data-sofa="bed" title="Pull out 140 × 204 cm sofa-bed">Bed</button>
+        <button data-sofa="storage" title="Lift chaise lid to view storage">Storage</button>
+      </div>
+      <div class="fb-row" id="fbLampRow" hidden>
+        <span class="unit">Bedside lamp</span>
+        <button data-lamp="on" title="Show lamp on this bedside chest">On</button>
+        <button data-lamp="off" title="Remove lamp from this bedside chest">Off</button>
+      </div>
+      <div class="fb-row" id="fbBoardRow" hidden>
+        <span class="unit">Whiteboard size</span>
+        <button data-board="120" title="120 × 90 cm board (126 × 54 × 181 cm stand)">120 cm</button>
+        <button data-board="180" title="180 × 90 cm board (186 × 54 × 188 cm stand)">180 cm</button>
+      </div>
+      <div class="fb-row" id="fbChairColRow" hidden>
+        <span class="unit">Chair &amp; footstool</span>
+        <button data-chair-col="black" title="Black fabric">Black</button>
+        <button data-chair-col="red" title="Red fabric">Red</button>
+        <button data-chair-col="grey" title="Grey fabric">Grey</button>
+      </div>
+      <div class="fb-row" id="fbWardRow" hidden>
+        <span class="unit">Sliding doors</span>
+        <button data-ward="closed" title="Close sliding wardrobe doors">Closed</button>
+        <button data-ward="open" title="Slide doors open to view inside">Open</button>
+      </div>
+      <div class="fb-row">
+        <button data-rot="90" title="Rotate 90° anticlockwise (Shift+Q)">↺ 90°</button>
+        <button data-rot="15" title="Rotate 15° anticlockwise (Q)">↺ 15°</button>
+        <button data-rot="-15" title="Rotate 15° clockwise (E)">↻ 15°</button>
+        <button data-rot="-90" title="Rotate 90° clockwise (Shift+E)">↻ 90°</button>
+        <button id="fbHide" title="Hide this piece (Delete)">Hide</button>
+        <button id="fbDone" class="primary" title="Deselect (Esc)">Done</button>
+      </div>
+    </div>
+    <div id="loading">Building flat…</div>
+  </main>
+</body>
+</html>
