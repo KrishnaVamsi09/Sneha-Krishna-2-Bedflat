@@ -273,7 +273,7 @@ export function createArranger({
   // ------------------------------------------------------------ the UI
   const bar = $('#furnBar'), barName = $('#fbName'), barWarn = $('#fbWarn'), fbTvRow = $('#fbTvRow'), fbBedRow = $('#fbBedRow'), fbSofaRow = $('#fbSofaRow'), fbLampRow = $('#fbLampRow'), fbBoardRow = $('#fbBoardRow'), fbChairColRow = $('#fbChairColRow'), fbWardRow = $('#fbWardRow'), fbBenchRow = $('#fbBenchRow');
   const inW = $('#fbW'), inD = $('#fbD'), inH = $('#fbH');
-  const list = $('#furnList');
+  const lists = new Map([...document.querySelectorAll('[data-furn-room]')].map((ul) => [ul.dataset.furnRoom, ul])); // one per room card (js/panel.js)
   let sel = null, snapOn = true;
 
   // ------------------------------------------------------- undo / redo
@@ -527,21 +527,25 @@ export function createArranger({
   document.querySelectorAll('[data-bench]').forEach((b) => b.addEventListener('click', () => setBenchOpen(b.dataset.bench === 'open')));
 
   function renderList() {
-    list.innerHTML = '';
+    const at = document.activeElement?.closest?.('[data-furn]'), refocus = at && [at.dataset.furn, document.activeElement.tagName];
+    for (const ul of lists.values()) ul.innerHTML = '';
     for (const it of items) {
       if ((readOnly && it.hidden) || !isActive(it.def)) continue;
       const li = document.createElement('li');
+      li.dataset.furn = it.def.id;
       li.className = (it === sel ? 'sel ' : '') + (it.warn.length ? 'bad' : '');
       li.title = readOnly ? 'Zoom to this piece' : it.warn.length ? `Overlaps ${it.warn.join(', ')}` : 'Select and zoom to this piece';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.checked = !it.hidden;
       cb.title = 'Show / hide';
+      cb.setAttribute('aria-label', `Show ${it.def.name}`);
       cb.addEventListener('click', (e) => e.stopPropagation());
       cb.addEventListener('change', () => setHidden(it, !cb.checked));
-      const name = document.createElement('span');
+      const name = document.createElement('button');
+      name.type = 'button';
       name.className = 'fname';
-      name.textContent = it.def.name;
+      name.textContent = it.def.name.replace(/ \(Bed \d\)$/, ''); // it's listed under its room
       const size = document.createElement('span');
       size.className = 'fsize';
       size.textContent = `${Math.round(it.def.w * 100)}×${Math.round(it.def.d * 100)}`;
@@ -552,7 +556,9 @@ export function createArranger({
         select(it);
         focusOn(it);
       });
-      list.appendChild(li);
+      const room = roomAt(it.pos) ?? roomAt(it.base.pos);
+      (lists.get(room?.id) ?? lists.values().next().value)?.appendChild(li);
+      if (refocus?.[0] === it.def.id) li.querySelector(refocus[1])?.focus({ preventScroll: true });
     }
   }
 
@@ -633,6 +639,14 @@ export function createArranger({
     const target = new THREE.Vector3(it.pos[0], 0.4, it.pos[1]);
     const off = camera.position.clone().sub(controls.target).normalize();
     if (off.y < 0.5) { off.y = 0.75; off.normalize(); }
+    // If a wall would hide the piece from here, swing round to the nearest side it can be seen from
+    const room = roomAt(it.pos), flat = Math.hypot(off.x, off.z), az = Math.atan2(off.x, off.z);
+    const clear = (a) => {
+      for (let s = 0.1; 0.4 + off.y * s < 2.4; s += 0.1) if (roomAt([target.x + Math.sin(a) * flat * s, target.z + Math.cos(a) * flat * s]) !== room) return false;
+      return true;
+    };
+    const turn = room && flat > 0.01 ? [0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180].map((d) => az + d * Math.PI / 180).find(clear) : az;
+    if (turn !== undefined) { off.x = Math.sin(turn) * flat; off.z = Math.cos(turn) * flat; }
     const dist = Math.max(3.5, Math.max(it.def.w, it.def.d) * 2.4);
     flyTo(target.clone().add(off.multiplyScalar(dist)), target, 700);
   }
@@ -718,7 +732,7 @@ export function createArranger({
 
   // ------------------------------------------------------------ keyboard
   window.addEventListener('keydown', (e) => {
-    if (readOnly || e.target.matches('input, textarea, select')) return;
+    if (readOnly || e.target.matches('input:not([type="checkbox"]), textarea, select')) return;
     const k = e.key.toLowerCase();
     // Cmd+Z / Ctrl+Z to undo, Cmd+Shift+Z / Ctrl+Shift+Z / Ctrl+Y to redo
     if ((e.metaKey || e.ctrlKey) && !e.altKey && !drag) {

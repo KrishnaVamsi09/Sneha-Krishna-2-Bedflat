@@ -103,53 +103,31 @@ export function createStyler({ plan, M, readOnly = false }) {
   }
 
   // ---------------------------------------------------------------- the UI
-  const SWATCHES = ['#eee6d8', '#d6c3a8', '#d8cbb4', '#f2ebdf', '#c9a476', '#97a48b'];
+  /** Decor switches go into each room's card (js/panel.js); the Lights tile is in index.html. */
   function renderPanel() {
-    const host = $('#roomStyles');
-    if (!host) return;
-    host.innerHTML = `
-      <section class="lights-section">
-        <h2>Flat lights <kbd>N</kbd></h2>
-        <div class="seg" role="group" aria-label="Flat lights">
-          <button data-lights="off" title="Daylight — all flat lights off (N)">Off</button>
-          <button data-lights="on" title="Evening — turn on all flat lights (N)">On</button>
-        </div>
-        <p class="hint">Turns every light across the entire flat on or off — Lounge, Kitchen, Bedrooms, Bathrooms and Hallway.</p>
-      </section>
-      <section class="style-section">
-        <h2>Theme <span class="muted">all rooms</span></h2>
-        <div class="theme-banner">
-          <span class="sc-swatch">${SWATCHES.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
-          <span class="sc-text"><b>Scandi Hygge</b><span>Soft, light &amp; natural across Lounge, Bedroom 1 &amp; Bedroom 2</span></span>
-        </div>
-        <div class="hygge-toggles">
-          ${SETS.map((s) => `<label class="toggle"><input type="checkbox" data-hygge-room="${s.room}"><span>${s.title} decor</span><kbd>${s.key.toUpperCase()}</kbd></label>`).join('')}
-          <label class="toggle"><input type="checkbox" id="optBed1Paint"><span>Paint Bedroom 1 walls <span class="muted">· ask landlord</span></span></label>
-        </div>
-      </section>`;
-    host.querySelectorAll('[data-lights]').forEach((b) =>
-      b.addEventListener('click', () => setEvening(b.dataset.lights === 'on')));
-    host.querySelectorAll('[data-hygge-room]').forEach((cb) =>
+    for (const set of SETS) {
+      const host = $(`[data-decor-room="${set.room}"]`);
+      if (!host) continue;
+      host.innerHTML = `
+        <label class="toggle" title="Switch the ${set.title} decor on or off (${set.key.toUpperCase()})"><span>Scandi Hygge decor</span><input type="checkbox" data-hygge-room="${set.room}"></label>
+        ${set === BED1 ? '<label class="toggle" title="It\'s a rental, so check with the landlord before painting"><span>Painted walls <small>ask landlord first</small></span><input type="checkbox" id="optBed1Paint"></label>' : ''}`;
+    }
+    $('#optLights')?.addEventListener('change', (e) => setEvening(e.target.checked));
+    document.querySelectorAll('[data-hygge-room]').forEach((cb) =>
       cb.addEventListener('change', (e) => setStyle(cb.dataset.hyggeRoom, e.target.checked ? 'hygge' : 'plain')));
-    host.querySelector('#optBed1Paint')?.addEventListener('change', (e) => {
+    $('#optBed1Paint')?.addEventListener('change', (e) => {
       state.rooms.bed1.paint = e.target.checked;
       persist();
       BED1.paint.apply(active('bed1'), e.target.checked);
     });
   }
   function syncUI() {
-    const host = $('#roomStyles');
-    if (host) {
-      host.querySelectorAll('[data-lights]').forEach((b) =>
-        b.classList.toggle('active', (b.dataset.lights === 'on') === state.evening));
-      host.querySelectorAll('[data-hygge-room]').forEach((cb) => {
-        cb.checked = state.rooms[cb.dataset.hyggeRoom]?.style === 'hygge';
-      });
-      const p = host.querySelector('#optBed1Paint');
-      if (p) {
-        p.checked = state.rooms.bed1.paint;
-        p.disabled = state.rooms.bed1.style !== 'hygge';
-      }
+    const lightsTile = $('#optLights'), p = $('#optBed1Paint');
+    if (lightsTile) lightsTile.checked = state.evening;
+    document.querySelectorAll('[data-hygge-room]').forEach((cb) => { cb.checked = state.rooms[cb.dataset.hyggeRoom]?.style === 'hygge'; });
+    if (p) {
+      p.checked = state.rooms.bed1.paint;
+      p.disabled = state.rooms.bed1.style !== 'hygge';
     }
     document.body.classList.toggle('evening', state.evening);
   }

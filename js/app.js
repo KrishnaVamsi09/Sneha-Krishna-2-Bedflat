@@ -12,6 +12,7 @@ import { makeTextures } from './textures.js';
 import { createArranger } from './arrange.js';
 import { createWalker } from './walk.js';
 import { createStyler } from './styler.js';
+import { createPanel } from './panel.js';
 
 const $ = (s) => document.querySelector(s);
 const host = $('#viewport');
@@ -20,6 +21,22 @@ const urlParams = new URLSearchParams(location.search);
 const isLocalHost = ['localhost', '127.0.0.1', ''].includes(location.hostname);
 const readOnly = urlParams.has('readonly') || (!isLocalHost && !urlParams.has('edit'));
 if (readOnly) document.body.classList.add('readonly');
+const showSizes = !readOnly; // room measurements are for us, not for visitors
+// On this machine only: switch between editing and what visitors to the GitHub page get (?readonly runs the same code as theirs)
+if (isLocalHost) {
+  $('#modeSwitch').hidden = false;
+  document.querySelectorAll('[data-mode]').forEach((b) => {
+    const on = (b.dataset.mode === 'viewer') === readOnly;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+    b.addEventListener('click', () => {
+      if (on) return;
+      const url = new URL(location.href);
+      if (readOnly) url.searchParams.delete('readonly'); else url.searchParams.set('readonly', '');
+      location.replace(url);
+    });
+  });
+}
 
 let plan;
 try {
@@ -83,14 +100,24 @@ Object.assign(controls, {
 });
 controls.listenToKeyEvents(window);
 
+// The glass panel floats over the scene; --panel-space (css/app.css) is the width it covers, and views are framed beside it.
+const panelSpace = () => parseFloat(getComputedStyle(document.body).getPropertyValue('--panel-space')) || 0;
+// On phones the panel is a sheet at the bottom instead, so the picture moves up into the gap between it and the bars at the top (100 px).
+const panelRise = () => (matchMedia('(max-width: 820px)').matches && !document.body.classList.contains('panel-hidden') ? Math.max(0, $('#panel').offsetHeight - 100) : 0);
+let space = 0, shift = 0; // covered width now, and the width the picture is currently centred for (eases to `space`)
+let rise = 0, lift = 0; // the same for the covered height
+const viewAspect = () => Math.max(0.3, (host.clientWidth - space) / host.clientHeight);
+function applyShift() {
+  if (shift || lift) camera.setViewOffset(host.clientWidth, host.clientHeight, -shift / 2, lift / 2, host.clientWidth, host.clientHeight);
+  else { camera.clearViewOffset(); camera.aspect = host.clientWidth / host.clientHeight; camera.updateProjectionMatrix(); }
+}
 function fitDistance(spanV, spanH) {
   const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  return Math.max(spanV / 2 / t, spanH / 2 / (t * camera.aspect));
+  return Math.max(spanV / 2 / t, spanH / 2 / (t * viewAspect()));
 }
 const VIEWS = {
   home: () => ({ dir: new THREE.Vector3(0.34, 0.8, 0.55), dist: fitDistance(13.5, 15.5), target: new THREE.Vector3(0, 0.3, 0.2) }),
   top: () => ({ dir: new THREE.Vector3(0, 1, 0.0008), dist: fitDistance(13.4, 13.4), target: new THREE.Vector3(0, 0, 0) }),
-  front: () => ({ dir: new THREE.Vector3(0.08, 0.5, 0.86), dist: fitDistance(10, 15), target: new THREE.Vector3(0, 0.6, 0.4) }),
 };
 
 let fly = null;
@@ -104,6 +131,7 @@ function setActiveRoom(id) {
     b.classList.toggle('active', on);
     if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   });
+  panel?.current(id);
 }
 
 function setView(name, instant = false) {
@@ -147,6 +175,7 @@ function focusRoom(id) {
   }
   const r = roomById[id];
   if (!r) return;
+  panel?.open(id);
   if (walker?.isActive()) {
     walker.goToRoom(id);
     setActiveRoom(id);
@@ -160,7 +189,7 @@ function focusRoom(id) {
     const target = new THREE.Vector3(t2[0], spec?.y ?? 0.72, t2[1]);
     const dir = new THREE.Vector3(d2[0], 0, d2[1]).normalize();
     const el = THREE.MathUtils.degToRad(spec?.el ?? 50);
-    const dist = (spec?.dist ?? 7.5) * THREE.MathUtils.clamp(1.15 / camera.aspect, 1, 1.8);
+    const dist = (spec?.dist ?? 7.5) * THREE.MathUtils.clamp(1.15 / viewAspect(), 1, 1.8);
     flyTo(target.clone().add(new THREE.Vector3(dir.x * Math.cos(el) * dist, Math.sin(el) * dist, dir.z * Math.cos(el) * dist)), target, 850);
   } else {
     const b = polyBounds(r.poly);
@@ -177,10 +206,10 @@ function focusRoom(id) {
 // ----------------------------------------------------------------- model
 const textures = makeTextures(renderer);
 const M = createMaterials(textures);
-const planMats = Object.fromEntries(plan.rooms.map((r) => [r.id, new THREE.MeshStandardMaterial({ color: r.plan, roughness: 0.9 })]));
-const state = { wallHeight: plan.heights.ceiling, doors: false, doorT: 0, planColours: false, labels: false };
+const state = { wallHeight: plan.heights.ceiling, doors: false, doorT: 0, labels: false };
 let flat = null;
 let walker = null;
+let panel = null;
 // Bedroom 1 decor styles: paint finishes + the styles' rugs/plants must be in place before the flat and furniture are built
 const styler = createStyler({ plan, M, readOnly });
 
@@ -191,35 +220,17 @@ function rebuild() {
   applyState();
 }
 function applyState() {
-  for (const f of flat.floors) {
-    const r = roomById[f.userData.roomId];
-    f.material = state.planColours ? planMats[r.id] : M.floors[r.floor];
-  }
+  for (const f of flat.floors) f.material = M.floors[roomById[f.userData.roomId].floor];
   clipPlane.constant = state.wallHeight + 0.001;
   walker?.syncCeiling(state.wallHeight >= plan.heights.ceiling - 0.01);
 }
-
-// ----------------------------------------------------------- plan overlay
-const overlay = (() => {
-  const tex = new THREE.TextureLoader().load(plan.overlay.image);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const [w, h] = plan.overlay.size;
-  const geo = new THREE.PlaneGeometry(w, h);
-  geo.rotateX(-Math.PI / 2);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.62, depthWrite: false, toneMapped: false }));
-  m.position.set(plan.overlay.centre[0], 0.03, plan.overlay.centre[1]);
-  m.renderOrder = 2;
-  m.visible = false;
-  scene.add(m);
-  return m;
-})();
 
 // ----------------------------------------------------------------- labels
 const fmtM = (v) => `${v.toFixed(2)} m`;
 const labels = plan.rooms.map((r) => {
   const el = document.createElement('div');
-  el.className = 'room-label' + (r.met ? '' : ' small');
-  el.innerHTML = `<b>${r.name}</b>${r.met ? `<span>${r.imp.replace(/ x /, ' × ')}</span><br><span>${r.met.replace(/ x /, ' × ')}</span>` : ''}`;
+  el.className = 'room-label' + (r.met && showSizes ? '' : ' small');
+  el.innerHTML = `<b>${r.name}</b>${r.met && showSizes ? `<span>${r.imp.replace(/ x /, ' × ')}</span><br><span>${r.met.replace(/ x /, ' × ')}</span>` : ''}`;
   el.title = `${r.name} – click to zoom in`;
   el.addEventListener('click', () => focusRoom(r.id));
   el.addEventListener('pointerenter', () => setHover(r.id));
@@ -239,7 +250,7 @@ function setHover(id) {
   if (hovered === id) return;
   if (hovered && hlMeshes[hovered]) hlMeshes[hovered].visible = false;
   hovered = id;
-  document.querySelectorAll('#roomList li').forEach((li) => li.classList.toggle('hover', li.dataset.room === id));
+  document.querySelectorAll('#roomList > li').forEach((li) => li.classList.toggle('hover', li.dataset.room === id));
   if (!id) return;
   if (!hlMeshes[id]) {
     const geo = new THREE.ShapeGeometry(new THREE.Shape(roomById[id].poly.map(([x, z]) => new THREE.Vector2(x, -z))));
@@ -274,7 +285,7 @@ function updateHover(e) {
   if (id && !measure.active) {
     const r = roomById[id];
     const hr = host.getBoundingClientRect();
-    tooltip.textContent = `${r.name} · ${r.area.toFixed(1)} m² floor area`;
+    tooltip.textContent = showSizes ? `${r.name} · ${r.area.toFixed(1)} m² floor area` : r.name;
     tooltip.style.left = `${e.clientX - hr.left}px`;
     tooltip.style.top = `${e.clientY - hr.top}px`;
     tooltip.style.opacity = 1;
@@ -375,11 +386,14 @@ document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('clic
 document.querySelectorAll('#roomBar [data-room-jump]').forEach((b) => b.addEventListener('click', () => focusRoom(b.dataset.roomJump)));
 
 const wh = $('#wallHeight'), whOut = $('#wallHeightOut');
+const syncHeightPresets = () => document.querySelectorAll('[data-h]').forEach((b) => b.classList.toggle('active', Math.abs(b.dataset.h - state.wallHeight) < 0.01));
+syncHeightPresets();
 let rebuildTimer = null;
 function setWallHeight(h, immediate = false) {
   state.wallHeight = h;
   wh.value = h;
   whOut.textContent = `${h.toFixed(2)} m`;
+  syncHeightPresets();
   clearTimeout(rebuildTimer);
   if (immediate) rebuild();
   else rebuildTimer = setTimeout(rebuild, 40);
@@ -390,12 +404,6 @@ document.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click',
 const bind = (id, fn) => { const el = $(id); el.addEventListener('change', () => fn(el.checked)); return el; };
 const optLabels = bind('#optLabels', (v) => { state.labels = v; labels.forEach((l) => (l.visible = v)); });
 const optDoors = bind('#optDoors', (v) => { state.doors = v; });
-bind('#optPlanColours', (v) => { state.planColours = v; applyState(); });
-bind('#optOverlay', (v) => {
-  if (v && walker?.isActive()) { walker.exit({ flyHome: false }); setView('top'); }
-  overlay.visible = v;
-  if (v && state.wallHeight > 0.6) setWallHeight(0.3);
-});
 // room labels let clicks through while furniture is shown, so pieces under a label can still be grabbed
 document.body.classList.add('furniture-on');
 const optFurniture = bind('#optFurniture', (v) => { arranger.setVisible(v); styler.onVisibility(v); document.body.classList.toggle('furniture-on', v); });
@@ -427,45 +435,38 @@ const resize = () => {
   const w = host.clientWidth, h = host.clientHeight;
   renderer.setSize(w, h);
   labelRenderer.setSize(w, h);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
+  space = shift = panelSpace();
+  rise = lift = panelRise();
+  applyShift();
 };
 new ResizeObserver(resize).observe(host);
-$('#panelClose').addEventListener('click', () => document.body.classList.add('panel-hidden'));
+new ResizeObserver(() => { rise = panelRise(); }).observe($('#panel'));
+const togglePanel = (hidden) => {
+  document.body.classList.toggle('panel-hidden', hidden);
+  space = panelSpace();
+  rise = panelRise();
+  $(hidden ? '#panelOpen' : '#panelClose').focus({ preventScroll: true });
+};
+$('#panelClose').addEventListener('click', () => togglePanel(true));
 if (window.matchMedia('(max-width: 820px)').matches) document.body.classList.add('panel-hidden'); // phones: start with the model
-$('#panelOpen').addEventListener('click', () => document.body.classList.remove('panel-hidden'));
+$('#panelOpen').addEventListener('click', () => togglePanel(false));
 
 // room list + accuracy notes
 const totalArea = plan.rooms.reduce((s, r) => s + r.area, 0);
-$('#subtitle').textContent = `Interactive 3D model · ${totalArea.toFixed(1)} m² internal floor area`;
-const list = $('#roomList');
-for (const r of plan.rooms) {
-  const li = document.createElement('li');
-  li.dataset.room = r.id;
-  // order the model's figures the same way as the agent's "A x B"
-  const c = (r.met.match(/[\d.]+/g) || []).map(Number)
-    .map((v) => r.checks.find((x) => Math.abs(x.stated - v) < 1e-6)).filter(Boolean);
-  let dims = '';
-  if (c.length >= 2) {
-    const off = c.some((x) => Math.abs(x.model - x.stated) > 0.1);
-    dims = `${r.met.replace(' x ', ' × ')} · <span class="${off ? 'warn' : ''}">${c[0].model.toFixed(2)} × ${c[1].model.toFixed(2)} m${off ? ' *' : ''}</span>`;
-  }
-  li.innerHTML = `<span class="swatch" style="background:${r.plan}"></span><div><div class="room-name">${r.name}<span class="area">${r.area.toFixed(1)} m²</span></div>${dims ? `<div class="room-dims">${dims}</div>` : ''}</div>`;
-  li.addEventListener('click', () => focusRoom(r.id));
-  li.addEventListener('pointerenter', () => setHover(r.id));
-  li.addEventListener('pointerleave', () => setHover(null));
-  list.appendChild(li);
-}
+$('#subtitle').textContent = `${totalArea.toFixed(1)} m² internal floor area`;
+panel = createPanel({ plan, onRoom: focusRoom, onHover: setHover, showSizes, remember: !(isLocalHost && readOnly) });
 const rows = plan.rooms.flatMap((r) => r.checks.map((c) => {
   const d = c.model - c.stated;
   return `<tr class="${Math.abs(d) > 0.1 ? 'warn' : ''}"><td>${c.what}</td><td>${c.stated.toFixed(2)}</td><td>${c.model.toFixed(2)}</td><td>${d >= 0 ? '+' : '−'}${Math.abs(d * 100).toFixed(0)} cm</td></tr>`;
 })).join('');
-$('#notes').innerHTML = `
-  <p>The drawing gives the layout, wall angles, doors and windows. It isn't drawn to a single scale, so wall positions were solved to match the agent's stated measurements while keeping every junction of the plan intact.</p>
-  <p><b>From your photos:</b> lounge and kitchen finishes (grey carpet, dark grey walls, trellis feature wallpaper, oak shaker kitchen with black worktop, dark wood-effect floor), the kitchen unit layout, the radiator, lights and sockets. The kitchen window isn't drawn on the plan and was added from the photos, and the kitchen opening is ~1.2 m wide, as photographed.</p>
-  <p class="callout"><b>* Bedrooms:</b> the agent's bedroom figures can't be reconciled with the hallway, bathroom and ensuite measurements and the plan's layout. The model follows the plan, which makes the bedrooms about 0.4 m shorter along the outside wall than stated. The listing's total floor area backs the model: <b>679 sq ft</b> listed vs <b>675 sq ft</b> in the model, while the stated bedroom sizes would make it about 715 sq ft. Still worth checking with a tape measure at a viewing.</p>
-  <table><tr><th>Measurement</th><th>Stated</th><th>Model</th><th>Δ</th></tr>${rows}</table>
-  <p><b>Assumptions</b></p><ul>${plan.meta.assumptions.map((a) => `<li>${a}</li>`).join('')}</ul>`;
+const fold = (title, body) => `<details class="group fold"><summary>${title}<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary><div class="fold-body">${body}</div></details>`;
+$('#notes').innerHTML = `${showSizes ? `
+  <div class="callout"><b>Check the bedroom sizes at a viewing</b><p>The agent's bedroom figures don't fit with the other rooms and the plan's layout. The model follows the plan, which makes the bedrooms about 0.4 m shorter along the outside wall.</p><p>The listing's total area backs the model: <b>679 sq ft</b> listed, <b>675 sq ft</b> here. The stated bedroom sizes would make it about 715 sq ft.</p></div>
+  ${fold('Stated and modelled sizes', `<table><tr><th>Measurement</th><th>Stated</th><th>Model</th><th>Δ</th></tr>${rows}</table>`)}` : ''}
+  ${fold('How the model was made', `
+    <p>The drawing gives the layout, wall angles, doors and windows. It isn't drawn to a single scale, so wall positions were solved to match the agent's stated measurements while keeping every junction of the plan intact.</p>
+    <p><b>From your photos:</b> lounge and kitchen finishes (grey carpet, dark grey walls, trellis feature wallpaper, oak shaker kitchen with black worktop, dark wood-effect floor), the kitchen unit layout, the radiator, lights and sockets. The kitchen window isn't drawn on the plan and was added from the photos${showSizes ? ', and the kitchen opening is ~1.2 m wide, as photographed' : ''}.</p>
+    <p><b>Assumptions</b></p><ul>${plan.meta.assumptions.filter((a) => showSizes || !/\d/.test(a)).map((a) => `<li>${a}</li>`).join('')}</ul>`)}`;
 
 // GLB download (at the current wall height)
 $('#downloadGlb').addEventListener('click', () => {
@@ -533,6 +534,13 @@ renderer.setAnimationLoop(() => {
   if (state.doorT !== goal) {
     state.doorT = goal > state.doorT ? Math.min(1, state.doorT + dt * 1.4) : Math.max(0, state.doorT - dt * 1.4);
     setDoorOpenness(flat.doors, ease(state.doorT));
+  }
+  if (shift !== space || lift !== rise) { // slide the picture over as the panel opens or closes
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const glide = (from, to) => (still || Math.abs(to - from) < 0.5 ? to : from + (to - from) * Math.min(1, dt * 10));
+    shift = glide(shift, space);
+    lift = glide(lift, rise);
+    applyShift();
   }
   if (walker.isActive()) {
     walker.update(dt);

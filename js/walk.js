@@ -451,7 +451,7 @@ export function createWalker({ scene, camera, renderer, controls, host, plan, ge
 
   const MOVE_KEYS = new Set(['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift']);
   window.addEventListener('keydown', (e) => {
-    if (!active || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input, textarea, select')) return;
+    if (!active || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input:not([type="checkbox"]), textarea, select')) return;
     const k = e.key.toLowerCase();
     if (MOVE_KEYS.has(k)) {
       keys.add(k);

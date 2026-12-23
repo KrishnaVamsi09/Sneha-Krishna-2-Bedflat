@@ -22,18 +22,18 @@ directly from Finder won't load the model data.
 | Orbit | left-drag (one finger on touch) |
 | Pan | right-drag, Shift-drag, or arrow keys (two fingers on touch) |
 | Zoom | scroll / pinch (zooms towards the cursor) |
-| Fly to a room | click its label or its name in the side panel |
+| Fly to a room | click its label, or its name in the side panel, which also opens that room's settings |
+| Side panel | **Rooms** (each room's decor, options and furniture list), **Tools**, **Info**; the button at its top right hides it |
 | Focus a spot | double-click; zoom right in to stand inside a room |
-| Views | **3D**, **Top** (plan view), **Front**, **Walk** (first-person walkthrough); keys `R` / `T` / `V` |
+| Views | **3D**, **Top** (plan view), **Walk** (first-person walkthrough); keys `R` / `T` / `V` |
 | Walk inside | **Walk** (`V`) or drag & drop the **Drop to walk** man icon onto any room: `WASD`/arrows to move, drag to look, click floor to walk there, `Q`/`E` turn, **Stand/Sit** (`C`), **Mouse look**, `Esc` to exit |
-| Wall height | slider, or Full / Cutaway / Plan |
-| Measure | **Measure** (or `M`), then click two floor points; shows metres and feet/inches |
-| Toggles | room labels (`L`), doors open/closed (`D`), furniture (`F`), plan colours, original-plan overlay |
-| Lounge style | pick **Scandi Hygge**, **Warm Studio**, **Golden Hearth** or the plain lounge (`H` cycles) |
-| Bedroom 1 style | **Scandi Hygge** or the plain room (`B` toggles) |
-| Bedroom 2 style | pick **Scandi Hygge**, **Warm Studio** or the plain room (`G` cycles) |
-| Evening | **Evening lights on** (`N`): dims the daylight and switches on every lamp, LED and ceiling light |
-| Export | **Download 3D model (.glb)** saves the current state, including your furniture where you've put it |
+| Wall height | **Tools** tab: slider, or Full / Cutaway / Plan |
+| Measure | **Tools** tab, **Measure** (or `M`), then click two floor points; shows metres and feet/inches |
+| Toggles | round buttons at the top of the panel: **Lights** (`N`), **Doors** (`D`), **Labels** (`L`), **Furniture** (`F`). |
+| Developer / Viewer DEV | the switch under **Drop to walk**, on localhost only. **Viewer DEV** opens the page as visitors to the GitHub page see it (no editing, no room measurements, published layout); **Developer** brings the editing back |
+| Room decor | the decor switch in the Lounge, Bedroom 1 or Bedroom 2 card (`H` / `B` / `G`) |
+| Evening | **Lights** (`N`): dims the daylight and switches on every lamp, LED and ceiling light |
+| Export | **Tools** tab, **Download 3D model (.glb)** saves the current state, including your furniture where you've put it |
 
 Ready-made exports are in `model/`: `flat.glb` (no furniture) and
 `flat-furnished.glb` (furniture in its starting layout, Bedroom 1 in Scandi Hygge
@@ -56,8 +56,8 @@ across the whole flat, so you can also try pieces in other rooms.
 
 * **Rotate:** the toolbar buttons, or `Q` / `E` (15°; hold Shift for 90°).
 * **Nudge:** arrow keys, 1 cm at a time (hold Shift for 10 cm).
-* **Undo / Redo:** `⌘Z` / `Ctrl+Z` undoes the last furniture move, rotation, resize, hide, mode change or reset (`⌘⇧Z` / `Ctrl+Y` redoes), or click **Undo** in the side panel.
-* **Hide:** `Delete`, or the checkbox next to the piece in the side panel.
+* **Undo / Redo:** `⌘Z` / `Ctrl+Z` undoes the last furniture move, rotation, resize, hide, mode change or reset (`⌘⇧Z` / `Ctrl+Y` redoes), or click the undo arrow at the top of the side panel.
+* **Hide:** `Delete`, or untick the piece under **Furniture** in its room's card.
 * **Deselect:** `Esc` or **Done**.
 * **Distances:** while a piece is selected, dashed lines show its distance to the
   surrounding walls.
@@ -65,12 +65,12 @@ across the whole flat, so you can also try pieces in other rooms.
   the kitchen units, the radiator, a bathroom fitting or another piece. Rugs can
   go under things.
 * **Snapping:** when an edge comes within 8 cm of a wall, the piece snaps flush to
-  it. Hold `Alt` while dragging, or untick **Snap to walls**, to place it freely.
+  it. Hold `Alt` while dragging, or turn off **Snap to walls** in the **Tools** tab, to place it freely.
 * **Sizes:** each piece's size is editable in the toolbar (W × D × H in cm). The
   starting sizes are typical ones for these items, so change them to your actual
   measurements.
 * **Saving:** your layout and sizes save automatically in this browser.
-  **Reset layout** puts everything back.
+  **Reset layout** (**Tools** tab) puts everything back.
 
 Starting sizes, W × D × H in cm:
 
@@ -100,7 +100,7 @@ Starting sizes, W × D × H in cm:
 | Rolling whiteboard (Bedroom 2) | 186 × 54 × 188 (180 × 90 cm) or 126 × 54 × 181 (120 × 90 cm), switchable in panel/toolbar |
 | Rolling A-frame TV stand (Bedroom 2) | 137 × 59.5 × 113 (wood shelf 137 × 44, VESA rails, rear cable tray, casters) |
 | OSKARSHAMN wing chair (Bedroom 2) | 82 × 86 × 99 (seat 54 × 54 × 44, birch legs; colour switchable: Black / Red / Grey) |
-| Foldable gym bench (Bedroom 2) | 114.3 × 42.5 × 44 open (33 cm seat + 74 cm backrest, 28 cm wide), 78 × 42.5 × 23.5 folded; **Open / Folded** under *Gym bench* in the side panel or furniture toolbar. Sits between the wing chair and the wardrobe, backrest end to the wall, where the tripod floor lamp was |
+| Foldable gym bench (Bedroom 2) | 114.3 × 42.5 × 44 open (33 cm seat + 74 cm backrest, 28 cm wide), 78 × 42.5 × 23.5 folded; **Folded / Open** under *Gym bench* in the Bedroom 2 card or furniture toolbar. Sits between the wing chair and the wardrobe, backrest end to the wall, where the tripod floor lamp was |
 | OSKARSHAMN footstool (Bedroom 2) | 57 × 40 × 42 (storage lid, birch feet, leather pull strap; matches chair colour) |
 | Sliding wardrobe (Bedroom 2) | 117 × 55 × 176 (white, 2 sliding doors open/closed toggle, rails & storage boxes) |
 | AndaSeat Kaiser 3 (Bedroom 2) | 69 × 69 × 128 (maroon PVC leather, carbon-fiber back, 4D armrests, 65 mm casters) |
@@ -305,7 +305,8 @@ js/bedroom-styles.js          Bedroom 1 Scandi Hygge decor style (paint, dressin
 js/office-styles.js           Bedroom 2 Warm Studio office / gaming style (oak slats, lighting, prints, rug, plant)
 js/style-kit.js               soft furnishings & accessories used by the styles (bedding, curtains, lamps, rugs...)
 js/office-kit.js              LED strips, light bars, neon sign, hexagon panels, floor lamps, blinds, bean bag...
-js/styler.js                  the room style panels and evening lights
+js/panel.js                   the glass side panel: tabs and one card per room
+js/styler.js                  room decor switches and evening lights
 js/walk.js                    first-person walkthrough (eye-level movement, head-bob, wall collision, ceiling)
 js/textures.js                procedural textures (carpet, oak, vinyl, wallpaper, tiles, rugs)
 data/plan.json                fitted plan: walls, openings, rooms, finishes, fixtures, furniture (metres)
@@ -313,7 +314,7 @@ model/flat.glb, flat-furnished.glb   exported 3D models
 tools/fit-plan.mjs            plan fitting + fixture layout → data/plan.json
 tools/export-glb.mjs          data/plan.json → model/*.glb
 tools/serve.py                local no-cache web server
-assets/                       the original plan + a transparent copy for the overlay
+assets/                       the original plan (+ a transparent copy the viewer no longer uses)
 ```
 
 To rebuild after editing `tools/fit-plan.mjs`, run `npm run fit && npm run export`.

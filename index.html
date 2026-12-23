@@ -17,137 +17,102 @@
   <script type="module" src="js/app.js"></script>
 </head>
 <body>
-  <aside id="panel" aria-label="Controls">
+  <aside id="panel" class="glass" aria-label="Controls">
     <header>
       <div>
         <h1>2 Bedroom Flat</h1>
-        <p class="sub" id="subtitle">Interactive 3D model from the agent's floor plan</p>
+        <p class="sub"><span id="subtitle">Interactive 3D model</span><span class="view-only"> · view only</span></p>
       </div>
-      <button id="panelClose" class="icon-btn" aria-label="Hide panel" title="Hide panel">&times;</button>
+      <button id="furnUndo" class="icon-btn edit-only" aria-label="Undo last furniture change" title="Undo last furniture change (⌘Z / Ctrl+Z)" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg></button>
+      <button id="panelClose" class="icon-btn" aria-label="Hide panel" title="Hide panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.5 5v14M16 9.5 13.5 12l2.5 2.5"/></svg></button>
     </header>
 
-    <section>
-      <h2>View</h2>
-      <div class="seg">
+    <!-- always in reach: the view, and the four switches used most -->
+    <div class="panel-top">
+      <div class="seg" role="group" aria-label="View">
         <button data-view="home" title="3D overview (R)">3D</button>
         <button data-view="top" title="Plan view from above (T)">Top</button>
-        <button data-view="front" title="View from the front door side">Front</button>
         <button data-view="walk" title="First-person walk inside the flat (V)">Walk</button>
       </div>
-    </section>
-
-    <section>
-      <h2>Wall height <output id="wallHeightOut">2.40 m</output></h2>
-      <input type="range" id="wallHeight" min="0.3" max="2.4" step="0.05" value="2.4" aria-label="Wall height">
-      <div class="chips">
-        <button data-h="2.4">Full 2.4 m</button>
-        <button data-h="1.2">Cutaway</button>
-        <button data-h="0.3">Plan</button>
+      <div class="tiles">
+        <label class="tile" title="Turn every light in the flat on or off (N)"><input type="checkbox" id="optLights"><span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5h6M10 20.5h4M12 3.5a6 6 0 0 0-3.4 10.9c.6.5.9 1 .9 1.6h5c0-.6.3-1.1.9-1.6A6 6 0 0 0 12 3.5z"/></svg></span><span>Lights</span></label>
+        <label class="tile" title="Open or close the doors (D)"><input type="checkbox" id="optDoors"><span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V4h9M3 20h6M9 6.5 17 4v18l-8-2.5zM17 20h4M14 13v.1"/></svg></span><span>Doors</span></label>
+        <label class="tile" title="Show or hide the room names (L)"><input type="checkbox" id="optLabels"><span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5V12l8 8 7.5-7.5-8-8H5a1 1 0 0 0-1 1zM8.2 8.7v.1"/></svg></span><span>Labels</span></label>
+        <label class="tile" title="Show or hide all furniture (F)"><input type="checkbox" id="optFurniture" checked><span class="tile-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11V8a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v3M3 13.5a2 2 0 0 1 4 0V15h10v-1.5a2 2 0 0 1 4 0V18H3zM6 18v2M18 18v2"/></svg></span><span>Furniture</span></label>
       </div>
-    </section>
+      <div class="seg tabs" id="panelTabs" role="tablist" aria-label="Panel sections">
+        <button role="tab" id="tabbtn-rooms" data-tab="rooms" aria-controls="tab-rooms">Rooms</button>
+        <button role="tab" id="tabbtn-tools" data-tab="tools" aria-controls="tab-tools">Tools</button>
+        <button role="tab" id="tabbtn-info" data-tab="info" aria-controls="tab-info">Info</button>
+      </div>
+    </div>
 
-    <section>
-      <h2>Show</h2>
-      <label class="toggle"><input type="checkbox" id="optLabels"><span>Room labels</span><kbd>L</kbd></label>
-      <label class="toggle"><input type="checkbox" id="optDoors"><span>Doors open</span><kbd>D</kbd></label>
-      <label class="toggle"><input type="checkbox" id="optPlanColours"><span>Plan colours</span></label>
-      <label class="toggle"><input type="checkbox" id="optOverlay"><span>Original plan overlay</span></label>
-    </section>
+    <div id="panelScroll">
+      <!-- one card per room with its decor, options and furniture (js/panel.js) -->
+      <div id="tab-rooms" role="tabpanel" aria-labelledby="tabbtn-rooms">
+        <ul id="roomList" class="group"></ul>
+        <p class="hint edit-only">Click any piece in the model to select it, then drag to move it.</p>
+      </div>
 
-    <div id="roomStyles"><!-- Flat lights switch & Scandi Hygge decor panel, built by js/styler.js --></div>
+      <div id="tab-tools" role="tabpanel" aria-labelledby="tabbtn-tools" hidden>
+        <h2>Wall height <output id="wallHeightOut">2.40 m</output></h2>
+        <div class="group pad">
+          <input type="range" id="wallHeight" min="0.3" max="2.4" step="0.05" value="2.4" aria-label="Wall height">
+          <div class="seg" role="group" aria-label="Wall height presets">
+            <button data-h="2.4" title="Full height, 2.40 m">Full</button>
+            <button data-h="1.2" title="Walls cut at 1.20 m">Cutaway</button>
+            <button data-h="0.3" title="Walls cut at 0.30 m">Plan</button>
+          </div>
+        </div>
 
-    <section>
-      <h2>Furniture <span class="muted edit-only">click a piece, then drag</span><span class="muted view-only">view only · click to zoom</span></h2>
-      <label class="toggle"><input type="checkbox" id="optFurniture" checked><span>Show furniture</span><kbd>F</kbd></label>
-      <label class="toggle edit-only"><input type="checkbox" id="optSnap" checked><span>Snap to walls</span></label>
-      <div class="row-control">
-        <span>TV size</span>
-        <div class="seg" role="group" aria-label="TV size">
-          <button data-tv="55" title="55-inch TV (122 × 69 cm)">55″</button>
-          <button data-tv="65" title="65-inch TV (144 × 81 cm)">65″</button>
+        <h2>Measure</h2>
+        <div class="group pad">
+          <div class="actions">
+            <button id="measureBtn" title="Measure a distance (M)">Measure</button>
+            <button id="clearMeasure">Clear</button>
+          </div>
+          <p class="hint" id="measureHint">Click two points on the floor to measure between them.</p>
+        </div>
+
+        <div class="edit-only">
+          <h2>Furniture layout <span>saved in this browser</span></h2>
+          <div class="group">
+            <label class="toggle"><span>Snap to walls</span><input type="checkbox" id="optSnap" checked></label>
+            <div class="actions pad">
+              <button id="furnCopy" title="Copy current layout JSON so it can be saved to the public viewer">Copy layout</button>
+              <button id="furnReset">Reset layout</button>
+            </div>
+          </div>
+          <button id="downloadGlb" class="wide">Download 3D model (.glb)</button>
         </div>
       </div>
-      <div class="row-control">
-        <span>Bed storage</span>
-        <div class="seg" role="group" aria-label="Ottoman bed storage">
-          <button data-bed="closed" title="Close ottoman bed">Closed</button>
-          <button data-bed="open" title="Lift ottoman bed to view 151 × 201 × 27 cm storage">Open</button>
-        </div>
-      </div>
-      <div class="row-control">
-        <span>Bedside lamps</span>
-        <div class="seg" role="group" aria-label="Bedroom 1 bedside lamps">
-          <button data-lamps="on" title="Show both bedside lamps in Bedroom 1">On</button>
-          <button data-lamps="off" title="Remove both bedside lamps in Bedroom 1">Off</button>
-        </div>
-      </div>
-      <div class="row-control">
-        <span>Whiteboard</span>
-        <div class="seg" role="group" aria-label="Bedroom 2 whiteboard size">
-          <button data-board="120" title="120 × 90 cm board (126 × 54 × 181 cm stand)">120 cm</button>
-          <button data-board="180" title="180 × 90 cm board (186 × 54 × 188 cm stand)">180 cm</button>
-        </div>
-      </div>
-      <div class="row-control">
-        <span>Chair colour</span>
-        <div class="seg" role="group" aria-label="Bedroom 2 wing chair and footstool colour">
-          <button data-chair-col="black" title="Black fabric">Black</button>
-          <button data-chair-col="red" title="Red fabric">Red</button>
-          <button data-chair-col="grey" title="Grey fabric">Grey</button>
-        </div>
-      </div>
-      <div class="row-control">
-        <span>Wardrobe doors</span>
-        <div class="seg" role="group" aria-label="Bedroom 2 sliding wardrobe doors">
-          <button data-ward="closed" title="Close sliding wardrobe doors">Closed</button>
-          <button data-ward="open" title="Slide doors open to view inside">Open</button>
-        </div>
-      </div>
-      <div class="row-control">
-        <span>Gym bench</span>
-        <div class="seg" role="group" aria-label="Bedroom 2 gym bench">
-          <button data-bench="open" title="Bench set up for training (114 × 43 × 44 cm)">Open</button>
-          <button data-bench="folded" title="Folded upright against the wall (78 × 43 × 24 cm)">Folded</button>
-        </div>
-      </div>
-      <ul id="furnList"></ul>
-      <div class="seg edit-only">
-        <button id="furnUndo" title="Undo last furniture change (⌘Z / Ctrl+Z)" disabled>Undo</button>
-        <button id="furnCopy" title="Copy current layout JSON so it can be saved to the public viewer">Copy layout</button>
-        <button id="furnReset">Reset layout</button>
-      </div>
-      <p class="hint edit-only"><kbd>Q</kbd> / <kbd>E</kbd> rotate 15° (with Shift: 90°) · arrow keys nudge 1 cm (Shift: 10 cm) · <kbd>⌘Z</kbd> undo · <kbd>Delete</kbd> hides · <kbd>Esc</kbd> deselects. Hold <kbd>Alt</kbd> while dragging to stop snapping. Your layout is saved in this browser.</p>
-    </section>
 
-    <section>
-      <h2>Measure</h2>
-      <div class="seg">
-        <button id="measureBtn" title="Measure a distance (M)">Measure</button>
-        <button id="clearMeasure">Clear</button>
-      </div>
-      <p class="hint" id="measureHint">Click two points on the floor to measure between them.</p>
-    </section>
-
-    <section>
-      <h2>Rooms <span class="muted">stated by agent · model</span></h2>
-      <ul id="roomList"></ul>
-    </section>
-
-    <section>
-      <details id="notesBox">
-        <summary>Accuracy notes</summary>
+      <div id="tab-info" role="tabpanel" aria-labelledby="tabbtn-info" hidden>
         <div id="notes"></div>
-      </details>
-    </section>
-
-    <section class="foot edit-only">
-      <button id="downloadGlb" class="primary">Download 3D model (.glb)</button>
-    </section>
+        <details class="group fold">
+          <summary>Keyboard shortcuts<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></summary>
+          <dl class="keys">
+            <dt><kbd>R</kbd> <kbd>T</kbd> <kbd>V</kbd></dt><dd>3D, top view, walk</dd>
+            <dt><kbd>N</kbd> <kbd>D</kbd> <kbd>L</kbd> <kbd>F</kbd></dt><dd>Lights, doors, labels, furniture</dd>
+            <dt><kbd>H</kbd> <kbd>B</kbd> <kbd>G</kbd></dt><dd>Decor in the lounge, Bedroom 1, Bedroom 2</dd>
+            <dt><kbd>M</kbd></dt><dd>Measure</dd>
+          </dl>
+          <dl class="keys edit-only">
+            <dt><kbd>Q</kbd> <kbd>E</kbd></dt><dd>Rotate the selected piece 15° (Shift: 90°)</dd>
+            <dt><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dt><dd>Nudge it 1 cm (Shift: 10 cm)</dd>
+            <dt><kbd>⌘Z</kbd></dt><dd>Undo</dd>
+            <dt><kbd>Delete</kbd></dt><dd>Hide it</dd>
+            <dt><kbd>Esc</kbd></dt><dd>Deselect</dd>
+            <dt><kbd>Alt</kbd></dt><dd>Hold while dragging to stop snapping</dd>
+          </dl>
+        </details>
+      </div>
+    </div>
   </aside>
 
   <main id="viewport">
-    <button id="panelOpen" class="icon-btn floating" aria-label="Show panel" title="Show panel">&#9776;</button>
-    <nav id="roomBar" aria-label="Switch room">
+    <button id="panelOpen" class="icon-btn floating glass" aria-label="Show panel" title="Show panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.5 5v14M13.5 9.5 16 12l-2.5 2.5"/></svg></button>
+    <nav id="roomBar" class="glass" aria-label="Switch room">
       <button data-room-jump="home" class="active" title="3D overview of the whole flat (R)">Overview</button>
       <button data-room-jump="lounge" title="Best view of Lounge/Diner">Lounge</button>
       <button data-room-jump="kitchen" title="Best view of Kitchen">Kitchen</button>
@@ -157,13 +122,18 @@
       <button data-room-jump="ensuite" title="Best view of Ensuite">Ensuite</button>
       <button data-room-jump="hall" title="Best view of Hallway">Hallway</button>
     </nav>
-    <button id="pegman" aria-label="Drag and drop to walk inside" title="Drag &amp; drop onto any room to enter 1st-person view (or click to walk)">
+    <button id="pegman" class="glass" aria-label="Drag and drop to walk inside" title="Drag &amp; drop onto any room to enter 1st-person view (or click to walk)">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
         <circle cx="12" cy="4.8" r="2.4" fill="currentColor"/>
         <path d="M9.5 8.5h5c1.1 0 2 .9 2 2v4.3c0 .6-.5 1.1-1.1 1.1h-.7v5.1c0 .6-.5 1-1.1 1h-.6v-5.5h-2v5.5h-.6c-.6 0-1.1-.4-1.1-1v-5.1h-.7c-.6 0-1.1-.5-1.1-1.1v-4.3c0-1.1.9-2 2-2z" fill="currentColor"/>
       </svg>
       <span>Drop to walk</span>
     </button>
+    <!-- shown on localhost only (js/app.js), so visitors to the GitHub page never see it -->
+    <div id="modeSwitch" class="glass" role="group" aria-label="Preview mode" hidden>
+      <button data-mode="developer" title="Edit the flat: move, resize and hide furniture">Developer</button>
+      <button data-mode="viewer" title="See the page as visitors to the GitHub page do: nothing can be edited, and it shows the published layout">Viewer DEV</button>
+    </div>
     <div id="pegmanGhost" hidden>
       <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
         <circle cx="12" cy="4.8" r="2.4" fill="currentColor"/>
@@ -171,10 +141,10 @@
       </svg>
       <span id="pegmanHint">Drop on any room</span>
     </div>
-    <div id="help">
+    <div id="help" class="glass">
       <span><b>Drag</b> orbit</span><span><b>Right-drag</b> / <b>Shift-drag</b> pan</span><span><b>Scroll</b> zoom</span><span><b>Double-click</b> focus</span><span><b>V</b> walk inside</span>
     </div>
-    <div id="walkBar" hidden>
+    <div id="walkBar" class="glass" hidden>
       <div class="wk-row">
         <span class="wk-badge" id="wkRoom">Lounge/Diner</span>
         <div class="wk-group" role="group" aria-label="Eye height">
@@ -187,7 +157,7 @@
       <div class="wk-hint"><b>WASD</b> / <b>Arrows</b> walk · <b>Drag</b> look · <b>Click floor</b> walk there · <b>Q</b>/<b>E</b> turn · <b>Shift</b> faster · <b>Esc</b> exit</div>
     </div>
     <div id="tooltip" role="status"></div>
-    <div id="furnBar" hidden>
+    <div id="furnBar" class="glass" hidden>
       <div class="fb-head"><b id="fbName"></b><span id="fbWarn"></span></div>
       <div class="fb-row">
         <label>W <input type="number" id="fbW" min="2" max="500" step="1"></label>
@@ -234,8 +204,8 @@
       </div>
       <div class="fb-row" id="fbBenchRow" hidden>
         <span class="unit">Gym bench</span>
-        <button data-bench="open" title="Bench set up for training (114 × 43 × 44 cm)">Open</button>
         <button data-bench="folded" title="Folded upright against the wall (78 × 43 × 24 cm)">Folded</button>
+        <button data-bench="open" title="Bench set up for training (114 × 43 × 44 cm)">Open</button>
       </div>
       <div class="fb-row">
         <button data-rot="90" title="Rotate 90° anticlockwise (Shift+Q)">↺ 90°</button>
