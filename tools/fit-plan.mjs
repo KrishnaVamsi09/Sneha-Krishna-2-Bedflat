@@ -347,10 +347,12 @@ const OPENINGS = [
   { id: 'french-doors',  label: 'French doors',        kind: 'double',  wall: 'LR',   room: 'lounge',  px: [[1758, 1030], [1758, 1237]], swing: 'lounge', sill: 0.12, head: 2.10 },
   // Not drawn on the plan; the listing photo shows a wide Georgian-barred window with silver venetian blind above the sink.
   { id: 'kitchen-window', label: 'Kitchen window (from photos – not on plan)', kind: 'window', wall: 'KR', room: 'kitchen', at: 0.98, width: 1.02, sill: 1.12, head: 2.08, bars: true, blind: true },
-  { id: 'bed1-window',   label: 'Bedroom 1 window',    kind: 'window',  wall: 'EXT',  room: 'bed1',    px: [[464, 930], [551, 1013]],    sill: 0.85, head: 2.10 },
+  // Matched to Bedroom 2's Georgian-barred 2-casement window dimensions (1.18 m wide, 0.94–2.08 m).
+  { id: 'bed1-window',   label: 'Bedroom 1 window',    kind: 'window',  wall: 'EXT',  room: 'bed1',    px: [[464, 930], [551, 1013]],    width: 1.18, sill: 0.94, head: 2.08, bars: true },
   // Photo shows Georgian-barred 2-casement window with grey eyelet curtains & radiator underneath.
   { id: 'bed2-window',   label: 'Bedroom 2 window',    kind: 'window',  wall: 'B2TR', room: 'bed2',    px: [[1300, 149], [1392, 234]],   width: 1.18, sill: 0.94, head: 2.08, bars: true, curtains: true },
-  { id: 'bath-window',   label: 'Bathroom window',     kind: 'window',  wall: 'BL',   room: 'bath',    px: [[752, 1279], [752, 1351]],   sill: 1.20, head: 2.10, frosted: true },
+  // Photo 5/11 shows Georgian-barred frosted window directly above the basin with a half-lowered black roller blind.
+  { id: 'bath-window',   label: 'Bathroom window',     kind: 'window',  wall: 'BL',   room: 'bath',    px: [[752, 1279], [752, 1351]],   sill: 1.18, head: 2.02, frosted: true, bars: true, rollerBlind: 'black' },
 ];
 const projT = (P, A, B) => { const d = Sub(B, A); return ((P[0] - A[0]) * d[0] + (P[1] - A[1]) * d[1]) / (d[0] * d[0] + d[1] * d[1]); };
 for (const o of OPENINGS) {
@@ -380,6 +382,7 @@ for (const o of OPENINGS) {
     id: o.id, label: o.label, kind: o.kind, s: +s.toFixed(4), w: +width.toFixed(3),
     y0: o.sill ?? 0, y1: o.head ?? (isWin ? 2.1 : DOOR_H),
     hinge: hingeSign, swing, frosted: !!o.frosted, inferred: !!o.inferred, bars: !!o.bars, blind: !!o.blind, curtains: !!o.curtains,
+    ...(o.rollerBlind ? { rollerBlind: o.rollerBlind } : {}),
   });
 }
 for (const w of wallsOut) w.openings.sort((a, b) => a.s - b.s);
@@ -454,23 +457,80 @@ const fixtures = [];
   fixtures.push(place('socket', 'kitchen', 'KR', { s: 2.12, w: 0.086, d: 0.012, h: 0.086, y: 0.55 }));
   const kc = centroid(polyM.kitchen);
   fixtures.push({ type: 'spotbar', room: 'kitchen', pos: kc, rot: rotOf(KRe.u), w: 0.72, d: 0.18, h: 0.05, y: CEILING });
+  // Under-cabinet & extractor hood warm task light points along KTL (hob run) and KR (sink/cabinet run)
+  fixtures.push(place('undercablight', 'kitchen', 'KTL', { s: (leftStart + L1) / 2, w: 0.8, d: 0.30, h: 0.02, y: 1.42 }));
+  fixtures.push(place('undercablight', 'kitchen', 'KR', { s: (1.54 + runEnd) / 2, w: 0.7, d: 0.30, h: 0.02, y: 1.42 }));
 }
-// Ensuite: shower along the hallway wall, toilet on the diagonal, basin on bottom wall
+// Ensuite (from listing photo 8/11): dark wood-effect vinyl floor, off-white walls & skirting,
+// grey glass-mosaic lined shower along HL with raised white tray & white-framed glass enclosure,
+// pedestal basin + grey mosaic splashback + filigree shelf + mirror + shaver socket on BT,
+// close-coupled WC + twin filigree wall shelves on ED, and enclosed ceiling dome light.
 {
   const E = edgeFrame('ensuite', 'HL');
-  fixtures.push(place('shower', 'ensuite', 'HL', { s: E.L / 2, w: E.L, d: SHOWER_W, h: 2.0 }));
-  fixtures.push(place('toilet', 'ensuite', 'ED', { f: 0.58, w: 0.38, d: 0.66, h: 0.8 }));
-  fixtures.push(place('basin', 'ensuite', 'BT', { f: pxAlong('ensuite', 'BT', [826, 1180]), w: 0.50, d: 0.40, h: 0.85 }));
+  const BT = edgeFrame('ensuite', 'BT');
+  const ED = edgeFrame('ensuite', 'ED');
+  // BT edge in ensuite runs HL -> EXT (east -> west); keep basin ~22 cm clear of shower glass (s = 0.70)
+  const basinS = 1.16;
+  fixtures.push(place('shower', 'ensuite', 'HL', { s: E.L / 2, w: E.L, d: SHOWER_W, h: 2.04 }));
+  fixtures.push(place('basin', 'ensuite', 'BT', { s: basinS, w: 0.48, d: 0.40, h: 0.84 }));
+  fixtures.push(place('tilepanel', 'ensuite', 'BT', { s: basinS, w: 0.48, d: 0.008, h: 0.22, y: 0.84, mat: 'mosaicGrey', name: 'Basin mosaic splashback' }));
+  fixtures.push(place('wallshelf', 'ensuite', 'BT', { s: basinS, w: 0.40, d: 0.11, h: 0.08, y: 1.13, airFresh: true }));
+  fixtures.push(place('mirror', 'ensuite', 'BT', { s: basinS, w: 0.42, d: 0.01, h: 0.46, y: 1.32 }));
+  fixtures.push(place('vanitylight', 'ensuite', 'BT', { s: basinS, w: 0.40, d: 0.08, h: 0.05, y: 1.85 }));
+  fixtures.push(place('shaver', 'ensuite', 'BT', { s: basinS + 0.44, w: 0.086, d: 0.014, h: 0.146, y: 1.56 }));
+  // Close-coupled WC + twin white filigree shelves on ED diagonal wall
+  const wcS = ED.L * 0.56;
+  fixtures.push(place('toilet', 'ensuite', 'ED', { s: wcS, w: 0.38, d: 0.65, h: 0.82 }));
+  fixtures.push(place('wallshelf', 'ensuite', 'ED', { s: wcS, w: 0.68, d: 0.13, h: 0.08, y: 1.42 }));
+  fixtures.push(place('wallshelf', 'ensuite', 'ED', { s: wcS, w: 0.68, d: 0.13, h: 0.08, y: 1.76 }));
+  // Main enclosed ceiling light + IP44 shower ceiling light
+  const shPos = place('shower', 'ensuite', 'HL', { s: E.L / 2, w: E.L, d: SHOWER_W, h: 2.04 }).pos;
+  fixtures.push({ type: 'domelight', room: 'ensuite', pos: centroid(polyM.ensuite), w: 0.28, d: 0.28, h: 0.08, y: CEILING });
+  fixtures.push({ type: 'domelight', room: 'ensuite', pos: shPos, w: 0.18, d: 0.18, h: 0.05, y: CEILING, small: true });
 }
-// Bathroom: toilet + basin on the window wall, bath along the bottom wall
+// Bathroom (from listing photo 5/11): dark wood-effect vinyl floor, off-white walls & skirting,
+// white panelled bath along BOT with grab handle, twin taps & glossy white mini-brick tile surround,
+// low boxed pipework ledge along BL, pedestal basin + mini-brick splashback directly under Georgian
+// frosted window (black roller blind), close-coupled WC + stoneware brush, frameless mirror &
+// square extractor fan above WC, shaver socket + chrome ladder towel radiator on BT wall.
 {
-  fixtures.push(place('toilet', 'bath', 'BL', { f: pxAlong('bath', 'BL', [760, 1265]), w: 0.38, d: 0.66, h: 0.8 }));
-  fixtures.push(place('basin', 'bath', 'BL', { f: pxAlong('bath', 'BL', [760, 1326]), w: 0.50, d: 0.40, h: 0.85 }));
-  const E = edgeFrame('bath', 'BOT');
-  // BOT edge in the bathroom runs from HL to BL; tap end against BL wall
-  const L = 1.80;
-  const sB = Sub(E.B, E.A)[0] < 0 ? E.L - L / 2 : L / 2; // keep the bath against the BL (left) wall
-  fixtures.push(place('bath', 'bath', 'BOT', { s: sB, w: L, d: 0.72, h: 0.56 }));
+  const BL = edgeFrame('bath', 'BL');   // runs BOT (south) -> BT (north), L ≈ 1.715 m
+  const BOT = edgeFrame('bath', 'BOT'); // runs HL (east) -> BL (west), L ≈ 2.14 m
+  const BT = edgeFrame('bath', 'BT');   // runs BL (west) -> HL (east), L ≈ 2.14 m
+  const bathL = 1.80, bathD = 0.72;
+  const sB = Sub(BOT.B, BOT.A)[0] < 0 ? BOT.L - bathL / 2 : bathL / 2; // bath against BL (west) wall
+  fixtures.push(place('bath', 'bath', 'BOT', { s: sB, w: bathL, d: bathD, h: 0.56 }));
+  // Glossy white mini-brick tile surround along both walls of the bath (y = 0.55..1.03 m)
+  fixtures.push(place('tilepanel', 'bath', 'BOT', { s: sB, w: bathL, d: 0.008, h: 0.48, y: 0.55, mat: 'tileMiniBrick', name: 'Bath side tiles' }));
+  fixtures.push(place('tilepanel', 'bath', 'BL', { s: bathD / 2, w: bathD, d: 0.008, h: 0.48, y: 0.55, mat: 'tileMiniBrick', name: 'Bath end tiles' }));
+  // Low boxed-in pipework ledge along BL from bath edge (0.72) to BT corner
+  const ledgeLen = BL.L - bathD;
+  fixtures.push(place('pipeledge', 'bath', 'BL', { s: bathD + ledgeLen / 2, w: ledgeLen, d: 0.09, h: 0.14 }));
+  // Pedestal basin centered under bath-window (s ≈ 0.965 along BL) + matching white mini-brick splashback
+  const basinS = 0.965;
+  fixtures.push(place('basin', 'bath', 'BL', { s: basinS, w: 0.46, d: 0.40, h: 0.84, gap: 0.02 }));
+  fixtures.push(place('tilepanel', 'bath', 'BL', { s: basinS, w: 0.46, d: 0.008, h: 0.22, y: 0.84, mat: 'tileMiniBrick', name: 'Basin tile splashback' }));
+  // Close-coupled WC to the right of the basin + stoneware brush tucked in the BT corner
+  const wcS = 1.44;
+  fixtures.push(place('toilet', 'bath', 'BL', { s: wcS, w: 0.36, d: 0.65, h: 0.82, gap: 0.03, airFresh: true }));
+  fixtures.push(place('toiletbrush', 'bath', 'BL', { s: BL.L - 0.065, w: 0.09, d: 0.09, h: 0.36, y: 0.154, gap: 0.005 }));
+  // Frameless mirror to the right of the window (above WC) + chrome vanity bar light + high square extractor fan
+  fixtures.push(place('mirror', 'bath', 'BL', { s: 1.455, w: 0.40, d: 0.01, h: 0.46, y: 1.41 }));
+  fixtures.push(place('vanitylight', 'bath', 'BL', { s: 1.455, w: 0.38, d: 0.08, h: 0.05, y: 1.93 }));
+  fixtures.push(place('extractor', 'bath', 'BL', { s: 1.455, w: 0.16, d: 0.032, h: 0.16, y: 2.08 }));
+  // Shaver socket & chrome heated ladder towel radiator on BT (right wall in photo 5/11)
+  fixtures.push(place('shaver', 'bath', 'BT', { s: 0.24, w: 0.086, d: 0.014, h: 0.146, y: 1.62 }));
+  fixtures.push(place('towelrail', 'bath', 'BT', { s: 0.88, w: 0.50, d: 0.08, h: 1.12, y: 0.86 }));
+  fixtures.push({ type: 'domelight', room: 'bath', pos: centroid(polyM.bath), w: 0.28, d: 0.28, h: 0.08, y: CEILING });
+}
+// Hallway ceiling lights (two flush ceiling domes along the hallway)
+{
+  const hc = centroid(polyM.hall);
+  const hl = edgeFrame('hall', 'HL');
+  const along = unit(Sub(hl.B, hl.A));
+  for (const k of [-0.26, 0.26]) {
+    fixtures.push({ type: 'domelight', room: 'hall', pos: V(hc, Sc(along, k * hl.L)), w: 0.24, d: 0.24, h: 0.07, y: CEILING });
+  }
 }
 // Lounge/diner details from the viewing photos: radiator beside the French doors,
 // two pendant lights, sockets, light switch on the latch side of the door.
@@ -595,6 +655,9 @@ const furniture = [];
   item('bed2-desk', 'Standing desk (Bed 2)', 'desk-standing', 1.20, 0.60, 0.75, b2Desk.pos, b2Desk.rot);
   const kaiserPos = V(b2Desk.pos, Sc(b2TR.inn, 0.69));
   item('bed2-kaiser3', 'AndaSeat Kaiser 3 (Bed 2)', 'chair-kaiser3', 0.69, 0.69, 1.28, kaiserPos, rotOf(Sc(b2TR.inn, -1)));
+  // foldable gym bench (114.3 x 42.5 x 44 cm open, 78 x 42.5 x 23.5 cm folded), backrest end against the TL wall
+  // between the wing chair and the wardrobe; its position comes from data/layout-overrides.json
+  item('bed2-bench', 'Foldable gym bench (Bed 2)', 'gym-bench', 0.425, 1.143, 0.44, [-0.9233, -2.5613], -2.35619, { open: true });
 }
 
 // ------------------------------------------------------- recentre + write
@@ -613,8 +676,8 @@ const ROOM_INFO = {
   storage: { name: 'Storage',      imp: '',                 met: '',                floor: 'oak',        plan: '#c3c5c2' },
   hall:    { name: 'Hallway',      imp: "17'10\" x 4'0\"",  met: '5.44 m x 1.22 m', floor: 'oak',        plan: '#c7b192', skirting: true },
   lounge:  { name: 'Lounge/Diner', imp: "15'0\" x 11'10\"", met: '4.57 m x 3.61 m', floor: 'carpetGrey', plan: '#fbf4e4', skirting: true, finish: { default: 'paintGrey', HR: 'wallpaper' } },
-  ensuite: { name: 'Ensuite',      imp: "8'0\" x 4'0\"",    met: '2.43 m x 1.21 m', floor: 'tileBath',   plan: '#b8dbe2' },
-  bath:    { name: 'Bathroom',     imp: "7'0\" x 5'8\"",    met: '2.13 m x 1.73 m', floor: 'tileBath',   plan: '#b8dbe2' },
+  ensuite: { name: 'Ensuite',      imp: "8'0\" x 4'0\"",    met: '2.43 m x 1.21 m', floor: 'vinylDark',  plan: '#b8dbe2', skirting: true, finish: { default: 'paintOffWhite' } },
+  bath:    { name: 'Bathroom',     imp: "7'0\" x 5'8\"",    met: '2.13 m x 1.73 m', floor: 'vinylDark',  plan: '#b8dbe2', skirting: true, finish: { default: 'paintOffWhite' } },
 };
 const DIM_ROOM = (label) => ({ Lounge: 'lounge', Hallway: 'hall', Bathroom: 'bath', Ensuite: 'ensuite', Bedroom: label.startsWith('Bedroom 1') ? 'bed1' : 'bed2', Kitchen: 'kitchen' })[label.split(/[ /]/)[0]];
 const rooms = Object.keys(ROOMS).map((id) => {
@@ -665,9 +728,11 @@ const plan = {
 const overridesPath = path.join(ROOT, 'data/layout-overrides.json');
 if (fs.existsSync(overridesPath)) {
   const ov = JSON.parse(fs.readFileSync(overridesPath, 'utf8'));
+  const matched = new Set();
   for (const f of plan.furniture) {
     const s = ov[f.id];
     if (!s) continue;
+    matched.add(f.id);
     if (Array.isArray(s.p)) f.pos = s.p.slice();
     if (typeof s.r === 'number') f.rot = s.r;
     if (s.w && s.d && s.h) {
@@ -680,7 +745,7 @@ if (fs.existsSync(overridesPath)) {
       f.opts = { ...f.opts, tv: s.tv };
       f.name = f.name.replace(/\d+["″]\s*TV/, `${s.tv}" TV`);
     }
-    if (typeof s.open === 'boolean' && (f.type === 'ottoman-bed' || f.type === 'wardrobe-sliding')) f.opts = { ...f.opts, open: s.open };
+    if (typeof s.open === 'boolean' && (f.type === 'ottoman-bed' || f.type === 'wardrobe-sliding' || f.type === 'gym-bench')) f.opts = { ...f.opts, open: s.open };
     if (s.sofaMode && f.type === 'sofa-chaise') f.opts = { ...f.opts, mode: s.sofaMode };
     if (typeof s.lamp === 'boolean' && f.type === 'chest-storklinta') f.opts = { ...f.opts, lamp: s.lamp };
     if (s.boardSize && f.type === 'whiteboard-rolling') {
@@ -689,6 +754,11 @@ if (fs.existsSync(overridesPath)) {
     }
     if (s.chairColor && (f.type === 'wing-chair' || f.type === 'footstool-storage')) f.opts = { ...f.opts, color: s.chairColor };
   }
+  const styleOverrides = {};
+  for (const [id, s] of Object.entries(ov)) {
+    if (!matched.has(id)) styleOverrides[id] = s;
+  }
+  if (Object.keys(styleOverrides).length) plan.styleOverrides = styleOverrides;
 }
 fs.mkdirSync(path.join(ROOT, 'data'), { recursive: true });
 fs.writeFileSync(path.join(ROOT, 'data/plan.json'), JSON.stringify(plan, null, 1));

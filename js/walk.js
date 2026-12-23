@@ -27,7 +27,7 @@ const ROOM_SPOTS = {
   bed1:    { pos: [-0.85, 0.95], look: [-2.70, -0.14] },
   bed2:    { pos: [0.66, -1.05], look: [0.30, -3.10] },
   bath:    { pos: [-0.45, 3.85], look: [-1.40, 4.25] },
-  ensuite: { pos: [-1.10, 2.48], look: [-0.80, 2.90] },
+  ensuite: { pos: [-1.08, 2.38], look: [-1.18, 3.15] },
   storage: { pos: [1.65, -0.10], look: [1.75, 0.30] },
 };
 
@@ -78,7 +78,7 @@ function entranceBlocker(plan) {
   return null;
 }
 
-export function createWalker({ scene, camera, renderer, controls, host, plan, getFloors, onEnter, onExit }) {
+export function createWalker({ scene, camera, renderer, controls, host, plan, getFloors, onEnter, onExit, onRoomChange }) {
   const $ = (s) => document.querySelector(s);
   const bar = $('#walkBar');
   const roomBadge = $('#wkRoom');
@@ -191,6 +191,7 @@ export function createWalker({ scene, camera, renderer, controls, host, plan, ge
     if (id !== currentRoomId) {
       currentRoomId = id;
       roomBadge.textContent = r ? r.name : 'Inside flat';
+      onRoomChange?.(id);
     }
   }
 
@@ -248,6 +249,7 @@ export function createWalker({ scene, camera, renderer, controls, host, plan, ge
     const spot = ROOM_SPOTS[roomId] ?? ROOM_SPOTS.lounge;
     const targetYaw = yawTo(spot.pos, spot.look);
     startTransition(spot.pos, targetYaw, -0.04, 650);
+    currentRoomId = null;
     updateRoomBadge();
   }
 
@@ -275,6 +277,7 @@ export function createWalker({ scene, camera, renderer, controls, host, plan, ge
       eyeY = EYE_STAND;
     }
     startTransition(safe, targetYaw, -0.04, 620);
+    currentRoomId = null;
     updateRoomBadge();
   }
 

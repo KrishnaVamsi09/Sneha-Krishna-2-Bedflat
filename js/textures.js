@@ -1218,6 +1218,349 @@ function makePs5HardwareTextures(renderer) {
   return { ps5MicroBump, ps5PlateLogo, dsBtnTri, dsBtnCir, dsBtnCro, dsBtnSqr };
 }
 
+// High-detail Bedroom 2 desk setup textures:
+//  - tanDeskMat / tanDeskMatBump: warm saddle-tan pebbled leather mat with perimeter saddle stitching
+//  - macScreenLeft / macScreenRight: crisp 16:9 macOS Sonoma/Sequoia dual-monitor desktop screens
+//  - macAppleLogo: polished dark-chrome Apple emblem for the MacBook Pro 16" lid back
+function makeDeskSetupTextures(renderer) {
+  const aniso = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
+
+  // 1) Warm Saddle Tan Leather desk mat (color + bump pair with crisp perimeter stitching)
+  const MW = 1024, MH = 512;
+  const cMat = document.createElement('canvas'); cMat.width = MW; cMat.height = MH;
+  const cBmp = document.createElement('canvas'); cBmp.width = MW; cBmp.height = MH;
+  const ctxM = cMat.getContext('2d'), btxM = cBmp.getContext('2d');
+  const rm = rng(842);
+
+  // Rich saddle-tan leather base with gentle natural patina vignette
+  const lg = ctxM.createRadialGradient(MW * 0.5, MH * 0.48, 80, MW * 0.5, MH * 0.5, MW * 0.62);
+  lg.addColorStop(0, '#c68a53');
+  lg.addColorStop(0.65, '#b67a44');
+  lg.addColorStop(1, '#9d6434');
+  ctxM.fillStyle = lg; ctxM.fillRect(0, 0, MW, MH);
+  btxM.fillStyle = '#787878'; btxM.fillRect(0, 0, MW, MH);
+
+  // Fine pebbled leather grain cells across the entire desk mat
+  for (let i = 0; i < 14000; i++) {
+    const x = rm() * MW, y = rm() * MH, rad = 1.0 + rm() * 2.2;
+    const tone = (rm() - 0.5) * 20;
+    ctxM.fillStyle = `rgba(${(184 + tone) | 0},${(124 + tone * 0.7) | 0},${(72 + tone * 0.45) | 0},0.42)`;
+    ctxM.beginPath(); ctxM.arc(x, y, rad, 0, Math.PI * 2); ctxM.fill();
+    btxM.fillStyle = `rgba(${(155 + tone * 2.4) | 0},${(155 + tone * 2.4) | 0},${(155 + tone * 2.4) | 0},0.48)`;
+    btxM.beginPath(); btxM.arc(x, y, rad * 0.85, 0, Math.PI * 2); btxM.fill();
+  }
+
+  // Crisp perimeter saddle-stitching seam + subtle dark crease groove
+  const pad = 18, radC = 28;
+  const rr = (c, x, y, w, h, rd) => {
+    c.beginPath();
+    c.moveTo(x + rd, y); c.arcTo(x + w, y, x + w, y + h, rd);
+    c.arcTo(x + w, y + h, x, y + h, rd); c.arcTo(x, y + h, x, y, rd);
+    c.arcTo(x, y, x + w, y, rd); c.closePath();
+  };
+  ctxM.save();
+  rr(ctxM, pad, pad, MW - pad * 2, MH - pad * 2, radC);
+  ctxM.strokeStyle = 'rgba(72, 42, 18, 0.45)'; ctxM.lineWidth = 3.5; ctxM.stroke();
+  ctxM.setLineDash([10, 7]);
+  ctxM.strokeStyle = '#e8c494'; ctxM.lineWidth = 2.2; ctxM.stroke();
+  ctxM.restore();
+
+  btxM.save();
+  rr(btxM, pad, pad, MW - pad * 2, MH - pad * 2, radC);
+  btxM.strokeStyle = '#303030'; btxM.lineWidth = 4; btxM.stroke();
+  btxM.setLineDash([10, 7]);
+  btxM.strokeStyle = '#ececec'; btxM.lineWidth = 2.4; btxM.stroke();
+  btxM.restore();
+
+  const tanDeskMat = new THREE.CanvasTexture(cMat);
+  tanDeskMat.colorSpace = THREE.SRGBColorSpace; tanDeskMat.anisotropy = aniso;
+  const tanDeskMatBump = new THREE.CanvasTexture(cBmp);
+  tanDeskMatBump.colorSpace = THREE.NoColorSpace; tanDeskMatBump.anisotropy = aniso;
+
+  // 2) Crisp macOS Sonoma / Sequoia dual-monitor desktop screens (1024 x 576 each)
+  const drawAppleIcon = (ctx, cx, cy, sz, col = '#ffffff') => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(sz / 24, sz / 24);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(0, -5);
+    ctx.bezierCurveTo(-5, -8, -11, -5, -11, 2);
+    ctx.bezierCurveTo(-11, 9, -6, 14, -2, 14);
+    ctx.bezierCurveTo(-0.5, 14, 0.5, 13, 2, 13);
+    ctx.bezierCurveTo(3.5, 13, 4.5, 14, 6, 14);
+    ctx.bezierCurveTo(9.5, 14, 12.2, 10, 12.6, 6.2);
+    ctx.bezierCurveTo(9.2, 5.2, 8.8, 0.4, 12.2, -1.5);
+    ctx.bezierCurveTo(10.6, -5.2, 6.5, -7.2, 3.2, -6.2);
+    ctx.bezierCurveTo(1.8, -5.7, 0.8, -5, 0, -5);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(1, -7.5);
+    ctx.bezierCurveTo(1, -12.5, 5.2, -14.8, 7.6, -14.5);
+    ctx.bezierCurveTo(7.4, -10.5, 4.4, -7.4, 1, -7.5);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  };
+
+  const makeMacScreen = (side) => {
+    const W = 1024, H = 576;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+
+    // Vibrant macOS Sonoma / Sequoia dusk-horizon scenic wallpaper
+    const sky = ctx.createLinearGradient(0, 0, W, H);
+    if (side === 'left') {
+      sky.addColorStop(0.0, '#132458');
+      sky.addColorStop(0.28, '#28458a');
+      sky.addColorStop(0.55, '#6a4b8c');
+      sky.addColorStop(0.76, '#cc6a6e');
+      sky.addColorStop(1.0, '#f2a463');
+    } else {
+      sky.addColorStop(0.0, '#182b62');
+      sky.addColorStop(0.32, '#3a4988');
+      sky.addColorStop(0.60, '#8d537c');
+      sky.addColorStop(0.80, '#dc7b60');
+      sky.addColorStop(1.0, '#f4b36d');
+    }
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    // Luminous sunset horizon glow
+    const sunX = side === 'left' ? W * 0.72 : W * 0.28;
+    const sun = ctx.createRadialGradient(sunX, H * 0.50, 20, sunX, H * 0.50, W * 0.55);
+    sun.addColorStop(0, 'rgba(255, 226, 170, 0.65)');
+    sun.addColorStop(0.4, 'rgba(255, 145, 110, 0.28)');
+    sun.addColorStop(1, 'rgba(30, 40, 95, 0)');
+    ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
+
+    // Sweeping layered Sonoma coastal ridges (panoramic flow from left screen to right screen!)
+    const ridge = (yBase, amp1, amp2, col) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 16) {
+        const t = (x / W) + (side === 'right' ? 1 : 0);
+        const y = yBase + Math.sin(t * Math.PI * 1.4 + 0.4) * amp1 + Math.cos(t * Math.PI * 2.9) * amp2;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+    };
+    ridge(H * 0.55, 42, 18, 'rgba(62, 52, 108, 0.72)');
+    ridge(H * 0.67, 36, 22, 'rgba(32, 42, 86, 0.86)');
+    ridge(H * 0.80, 28, 14, 'rgba(18, 28, 62, 0.94)');
+
+    // Authentic frosted macOS Menu Bar at top (28 px tall)
+    ctx.fillStyle = 'rgba(18, 22, 34, 0.46)';
+    ctx.fillRect(0, 0, W, 28);
+    drawAppleIcon(ctx, 20, 14, 13, '#ffffff');
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", Arial, sans-serif';
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillText('Finder', 40, 14);
+    ctx.font = '500 13px -apple-system, BlinkMacSystemFont, "SF Pro Text", Arial, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.88)';
+    ctx.fillText('File    Edit    View    Go    Window    Help', 96, 14);
+    ctx.textAlign = 'right';
+    ctx.fillText('100%   Wi-Fi   Mon 21 Dec  18:35', W - 18, 14);
+
+    if (side === 'left') {
+      // Frosted macOS Desktop Widgets on top-left (Calendar + Weather)
+      ctx.save();
+      rr(ctx, 26, 48, 162, 162, 22);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)'; ctx.fill();
+      ctx.fillStyle = '#e53935'; ctx.font = '700 14px -apple-system, Arial, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('MONDAY', 42, 72);
+      ctx.fillStyle = '#14171f'; ctx.font = '300 44px -apple-system, Arial, sans-serif';
+      ctx.fillText('21', 40, 114);
+      ctx.fillStyle = '#4e5566'; ctx.font = '500 12px -apple-system, Arial, sans-serif';
+      ctx.fillText('2 Bedroom Flat 3D', 42, 154);
+      ctx.fillStyle = '#3b82f6'; ctx.fillRect(42, 168, 128, 3);
+      ctx.fillStyle = '#6c7385'; ctx.fillText('19:00 · Setup Review', 42, 186);
+
+      // Weather widget right next to Calendar
+      rr(ctx, 202, 48, 162, 162, 22);
+      const wg = ctx.createLinearGradient(202, 48, 202, 210);
+      wg.addColorStop(0, '#2a6cd4'); wg.addColorStop(1, '#5ca1eb');
+      ctx.fillStyle = wg; ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '600 15px -apple-system, Arial, sans-serif';
+      ctx.fillText('London', 218, 72);
+      ctx.font = '200 48px -apple-system, Arial, sans-serif';
+      ctx.fillText('11°', 216, 120);
+      ctx.font = '500 13px -apple-system, Arial, sans-serif';
+      ctx.fillText('Mostly Clear', 218, 168);
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.fillText('H:13°  L:7°', 218, 188);
+      ctx.restore();
+
+      // Authentic Floating Glass macOS Dock at bottom center with 12 iconic squircle app icons
+      const icons = [
+        ['#2684ff', '#62b0ff', '☺'], // Finder
+        ['#1e88e5', '#42c4ff', '◎'], // Safari
+        ['#2bd963', '#56f07e', '💬'], // Messages
+        ['#1c7ef2', '#52b2ff', '✉'], // Mail
+        ['#ffffff', '#f0f2f7', '✿'], // Photos
+        ['#ffca28', '#ffe066', '▤'], // Notes
+        ['#ffffff', '#eef1f6', '21'], // Calendar
+        ['#007acc', '#23a6f5', '⟨⟩'], // VS Code
+        ['#1e2128', '#333844', '>_'], // Terminal
+        ['#fa233b', '#ff5a70', '♫'], // Music
+        ['#1db954', '#26d666', '◉'], // Spotify
+        ['#8e94a0', '#b7bcc7', '⚙'], // Settings
+      ];
+      const icSz = 42, icGap = 11, dockPad = 14;
+      const dockW = icons.length * icSz + (icons.length - 1) * icGap + dockPad * 2;
+      const dockX = (W - dockW) / 2, dockY = H - 68;
+      rr(ctx, dockX, dockY, dockW, 58, 18);
+      ctx.fillStyle = 'rgba(240, 245, 255, 0.28)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+      icons.forEach(([c1, c2, sym], i) => {
+        const ix = dockX + dockPad + i * (icSz + icGap), iy = dockY + 7;
+        rr(ctx, ix, iy, icSz, icSz, 10);
+        const ig = ctx.createLinearGradient(ix, iy, ix, iy + icSz);
+        ig.addColorStop(0, c2); ig.addColorStop(1, c1);
+        ctx.fillStyle = ig; ctx.fill();
+        ctx.fillStyle = c1 === '#ffffff' ? '#2c3340' : '#ffffff';
+        ctx.font = '700 20px -apple-system, Arial, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(sym, ix + icSz / 2, iy + icSz / 2 + 1);
+        if (i === 0 || i === 1 || i === 7 || i === 8) {
+          ctx.beginPath(); ctx.arc(ix + icSz / 2, iy + icSz + 5, 2, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fill();
+        }
+      });
+    } else {
+      // Right Monitor: Clean macOS translucent productivity window + subtle desktop icons
+      ctx.save();
+      rr(ctx, 130, 82, 760, 412, 16);
+      ctx.fillStyle = 'rgba(22, 26, 38, 0.86)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)'; ctx.lineWidth = 1.5; ctx.stroke();
+      // Window titlebar + macOS red/yellow/green traffic lights
+      ctx.fillStyle = 'rgba(34, 40, 56, 0.92)';
+      rr(ctx, 130, 82, 760, 34, 16); ctx.fill();
+      ctx.fillRect(130, 100, 760, 16);
+      for (const [ox, col] of [[22, '#ff5f57'], [42, '#febc2e'], [62, '#28c840']]) {
+        ctx.beginPath(); ctx.arc(130 + ox, 99, 6, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(230,236,248,0.85)';
+      ctx.font = '600 13px -apple-system, Arial, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('2 Bedroom Flat — Workspace', 510, 99);
+      // Left sidebar + clean syntax-highlighted editor lines
+      ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(130, 116, 165, 378);
+      const codeCols = ['#7aa2f7', '#bb9af7', '#9ece6a', '#e0af68', '#7dcfff', '#c0caf5'];
+      for (let row = 0; row < 15; row++) {
+        const y = 142 + row * 22;
+        if (row < 10) {
+          ctx.fillStyle = row === 2 ? 'rgba(90, 155, 255, 0.28)' : 'rgba(255,255,255,0.16)';
+          rr(ctx, 146, y - 5, 110 - (row % 3) * 18, 9, 4); ctx.fill();
+        }
+        const indent = ((row * 3) % 4) * 18;
+        let cx = 322 + indent;
+        for (let seg = 0; seg < 4; seg++) {
+          const sw = 32 + ((row * 17 + seg * 29) % 78);
+          if (cx + sw > 855) break;
+          ctx.fillStyle = codeCols[(row + seg) % codeCols.length];
+          ctx.globalAlpha = 0.78;
+          rr(ctx, cx, y - 4, sw, 8, 4); ctx.fill();
+          cx += sw + 10;
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+    }
+
+    // Subtle glass sheen across display
+    const sheen = ctx.createLinearGradient(0, 0, W * 0.6, H * 0.7);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, 0.055)');
+    sheen.addColorStop(0.5, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = sheen; ctx.fillRect(0, 0, W, H);
+
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
+    return t;
+  };
+
+  // 3) Mirror-dark Apple emblem for the Space Grey MacBook Pro 16" lid
+  const cAp = document.createElement('canvas'); cAp.width = cAp.height = 128;
+  drawAppleIcon(cAp.getContext('2d'), 64, 68, 66, 'rgba(24, 26, 32, 0.85)');
+  const macAppleLogo = new THREE.CanvasTexture(cAp);
+  macAppleLogo.colorSpace = THREE.SRGBColorSpace; macAppleLogo.anisotropy = aniso;
+
+  // 4) Subtle matte-silver "logi" emblem for the Logitech MX Master 3S left click plate
+  const cLg = document.createElement('canvas'); cLg.width = 256; cLg.height = 128;
+  const ltx = cLg.getContext('2d');
+  ltx.fillStyle = 'rgba(155, 162, 174, 0.72)';
+  ltx.font = '700 72px -apple-system, BlinkMacSystemFont, "SF Pro Display", Arial, sans-serif';
+  ltx.textAlign = 'center'; ltx.textBaseline = 'middle';
+  ltx.fillText('logi', 128, 66);
+  const mxLogiLogo = new THREE.CanvasTexture(cLg);
+  mxLogiLogo.colorSpace = THREE.SRGBColorSpace; mxLogiLogo.anisotropy = aniso;
+
+  return {
+    tanDeskMat,
+    tanDeskMatBump,
+    macScreenLeft: makeMacScreen('left'),
+    macScreenRight: makeMacScreen('right'),
+    macAppleLogo,
+    mxLogiLogo,
+  };
+}
+
+// Ensuite shower & basin splashback: 24 mm square cool-to-warm grey glass-ceramic mosaic tiles (photo 8/11)
+function mosaicGrey(ctx, S) {
+  const r = rng(107), n = 16, step = S / n, grout = 2.4;
+  ctx.fillStyle = '#c5c7c4';
+  ctx.fillRect(0, 0, S, S);
+  const palette = [
+    [110, 114, 116], [122, 126, 127], [134, 137, 138], [146, 148, 148],
+    [156, 158, 156], [102, 107, 109], [140, 139, 134], [164, 166, 165],
+  ];
+  for (let iy = 0; iy < n; iy++) {
+    for (let ix = 0; ix < n; ix++) {
+      const c = palette[(r() * palette.length) | 0];
+      const jitter = (r() - 0.5) * 14;
+      const rr = Math.min(245, Math.max(60, (c[0] + jitter) | 0));
+      const gg = Math.min(245, Math.max(60, (c[1] + jitter) | 0));
+      const bb = Math.min(245, Math.max(60, (c[2] + jitter) | 0));
+      const x = ix * step + grout / 2, y = iy * step + grout / 2;
+      const w = step - grout, h = step - grout;
+      // Subtle glass-tile vertical gradient + bevel highlight
+      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+      grad.addColorStop(0, `rgb(${Math.min(255, rr + 16)},${Math.min(255, gg + 16)},${Math.min(255, bb + 16)})`);
+      grad.addColorStop(0.55, `rgb(${rr},${gg},${bb})`);
+      grad.addColorStop(1, `rgb(${Math.max(40, rr - 14)},${Math.max(40, gg - 14)},${Math.max(40, bb - 14)})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(x, y, w, 1.5);
+      ctx.fillRect(x, y, 1.5, h);
+    }
+  }
+}
+
+// Main bathroom bath surround & basin splashback: glossy white stacked mini-brick tiles ~60 x 25 mm (photo 5/11)
+function tileMiniBrick(ctx, W, H) {
+  const r = rng(113), cols = 8, rows = 16, cw = W / cols, rh = H / rows, grout = 2.0;
+  ctx.fillStyle = '#d3d5d7';
+  ctx.fillRect(0, 0, W, H);
+  for (let iy = 0; iy < rows; iy++) {
+    for (let ix = 0; ix < cols; ix++) {
+      const v = 244 + ((r() - 0.5) * 6) | 0;
+      const x = ix * cw + grout / 2, y = iy * rh + grout / 2;
+      const w = cw - grout, h = rh - grout;
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, `rgb(${Math.min(255, v + 8)},${Math.min(255, v + 8)},${Math.min(255, v + 7)})`);
+      grad.addColorStop(0.45, `rgb(${v},${v},${v - 1})`);
+      grad.addColorStop(1, `rgb(${v - 9},${v - 9},${v - 10})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(x, y, w, h);
+      // Crisp white pillowed top sheen
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(x + 1, y + 1, w - 2, 1.8);
+    }
+  }
+}
+
 export function makeTextures(renderer) {
   const wallpaper = canvasTexture(256, 0.27, trellis, renderer, 512, 0.53);
   const cabinet = canvasTexture(256, 1, cabinetOak, renderer);
@@ -1236,6 +1579,7 @@ export function makeTextures(renderer) {
   const tvPs5Screen = makePs5Screen(renderer);
   const tvAppleScreen = makeAppleTvScreen(renderer);
   const ps5Hw = makePs5HardwareTextures(renderer);
+  const deskHw = makeDeskSetupTextures(renderer);
   return {
     wallpaper,
     cabinet,
@@ -1257,6 +1601,7 @@ export function makeTextures(renderer) {
     tvPs5Screen,
     tvAppleScreen,
     ...ps5Hw,
+    ...deskHw,
     rugStripe: canvasTexture(256, 1, rugStripe, renderer, 160, 1),
     rugRound: canvasTexture(512, 1, rugRound, renderer),
     carpetGrey: canvasTexture(256, 0.5, carpetGrey, renderer),
@@ -1265,5 +1610,7 @@ export function makeTextures(renderer) {
     carpet: canvasTexture(256, 0.6, carpet, renderer),
     tile: canvasTexture(1024, 1.2, tiles((v) => `rgb(${205 + v},${200 + v},${192 + v})`, '#9f9a92', 0.6, 0.3, 1.2), renderer),
     tileBath: canvasTexture(1024, 1.2, tiles((v) => `rgb(${232 + v},${236 + v},${238 + v})`, '#bcc3c7', 0.3, 0.3, 1.2), renderer),
+    mosaicGrey: canvasTexture(512, 0.384, mosaicGrey, renderer),
+    tileMiniBrick: canvasTexture(512, 0.48, tileMiniBrick, renderer, 512, 0.40),
   };
 }

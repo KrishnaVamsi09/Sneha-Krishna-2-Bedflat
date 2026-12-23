@@ -392,15 +392,16 @@
      "kind": "window",
      "s": 1.0904,
      "w": 0.518,
-     "y0": 1.2,
-     "y1": 2.1,
+     "y0": 1.18,
+     "y1": 2.02,
      "hinge": 0,
      "swing": 0,
      "frosted": true,
      "inferred": false,
-     "bars": false,
+     "bars": true,
      "blind": false,
-     "curtains": false
+     "curtains": false,
+     "rollerBlind": "black"
     }
    ]
   },
@@ -447,14 +448,14 @@
      "label": "Bedroom 1 window",
      "kind": "window",
      "s": 2.1466,
-     "w": 0.968,
-     "y0": 0.85,
-     "y1": 2.1,
+     "w": 1.18,
+     "y0": 0.94,
+     "y1": 2.08,
      "hinge": 0,
      "swing": 0,
      "frosted": false,
      "inferred": false,
-     "bars": false,
+     "bars": true,
      "blind": false,
      "curtains": false
     }
@@ -1679,8 +1680,12 @@
    "name": "Ensuite",
    "imp": "8'0\" x 4'0\"",
    "met": "2.43 m x 1.21 m",
-   "floor": "tileBath",
+   "floor": "vinylDark",
    "plan": "#b8dbe2",
+   "skirting": true,
+   "finish": {
+    "default": "paintOffWhite"
+   },
    "poly": [
     [
      -1.5206,
@@ -1783,8 +1788,12 @@
    "name": "Bathroom",
    "imp": "7'0\" x 5'8\"",
    "met": "2.13 m x 1.73 m",
-   "floor": "tileBath",
+   "floor": "vinylDark",
    "plan": "#b8dbe2",
+   "skirting": true,
+   "finish": {
+    "default": "paintOffWhite"
+   },
    "poly": [
     [
      -2.1833,
@@ -2233,6 +2242,32 @@
    "y": 2.4
   },
   {
+   "type": "undercablight",
+   "room": "kitchen",
+   "pos": [
+    2.8774,
+    -1.3671
+   ],
+   "rot": 0.5236,
+   "w": 0.8,
+   "d": 0.3,
+   "h": 0.02,
+   "y": 1.42
+  },
+  {
+   "type": "undercablight",
+   "room": "kitchen",
+   "pos": [
+    4.4629,
+    -0.2155
+   ],
+   "rot": -1.0472,
+   "w": 0.7,
+   "d": 0.3,
+   "h": 0.02,
+   "y": 1.42
+  },
+  {
    "type": "shower",
    "room": "ensuite",
    "pos": [
@@ -2242,55 +2277,150 @@
    "rot": -1.5708,
    "w": 1.208239551173758,
    "d": 0.7,
-   "h": 2
-  },
-  {
-   "type": "toilet",
-   "room": "ensuite",
-   "pos": [
-    -1.6909,
-    2.6895
-   ],
-   "rot": 0.7854,
-   "w": 0.38,
-   "d": 0.66,
-   "h": 0.8
+   "h": 2.04
   },
   {
    "type": "basin",
    "room": "ensuite",
    "pos": [
-    -1.5535,
+    -1.2037,
     3.0608
    ],
    "rot": -3.1416,
-   "w": 0.5,
+   "w": 0.48,
    "d": 0.4,
-   "h": 0.85
+   "h": 0.84
+  },
+  {
+   "type": "tilepanel",
+   "room": "ensuite",
+   "pos": [
+    -1.2037,
+    3.2568
+   ],
+   "rot": -3.1416,
+   "w": 0.48,
+   "d": 0.008,
+   "h": 0.22,
+   "y": 0.84,
+   "mat": "mosaicGrey",
+   "name": "Basin mosaic splashback"
+  },
+  {
+   "type": "wallshelf",
+   "room": "ensuite",
+   "pos": [
+    -1.2037,
+    3.2058
+   ],
+   "rot": -3.1416,
+   "w": 0.4,
+   "d": 0.11,
+   "h": 0.08,
+   "y": 1.13,
+   "airFresh": true
+  },
+  {
+   "type": "mirror",
+   "room": "ensuite",
+   "pos": [
+    -1.2037,
+    3.2558
+   ],
+   "rot": -3.1416,
+   "w": 0.42,
+   "d": 0.01,
+   "h": 0.46,
+   "y": 1.32
+  },
+  {
+   "type": "vanitylight",
+   "room": "ensuite",
+   "pos": [
+    -1.2037,
+    3.2208
+   ],
+   "rot": -3.1416,
+   "w": 0.4,
+   "d": 0.08,
+   "h": 0.05,
+   "y": 1.85
+  },
+  {
+   "type": "shaver",
+   "room": "ensuite",
+   "pos": [
+    -1.6437,
+    3.2538
+   ],
+   "rot": -3.1416,
+   "w": 0.086,
+   "d": 0.014,
+   "h": 0.146,
+   "y": 1.56
   },
   {
    "type": "toilet",
-   "room": "bath",
+   "room": "ensuite",
    "pos": [
-    -1.8533,
-    3.7511
+    -1.7136,
+    2.7052
    ],
-   "rot": 1.5708,
+   "rot": 0.7854,
    "w": 0.38,
-   "d": 0.66,
-   "h": 0.8
+   "d": 0.65,
+   "h": 0.82
   },
   {
-   "type": "basin",
-   "room": "bath",
+   "type": "wallshelf",
+   "room": "ensuite",
    "pos": [
-    -1.9833,
-    4.1896
+    -1.8975,
+    2.5213
    ],
-   "rot": 1.5708,
-   "w": 0.5,
-   "d": 0.4,
-   "h": 0.85
+   "rot": 0.7854,
+   "w": 0.68,
+   "d": 0.13,
+   "h": 0.08,
+   "y": 1.42
+  },
+  {
+   "type": "wallshelf",
+   "room": "ensuite",
+   "pos": [
+    -1.8975,
+    2.5213
+   ],
+   "rot": 0.7854,
+   "w": 0.68,
+   "d": 0.13,
+   "h": 0.08,
+   "y": 1.76
+  },
+  {
+   "type": "domelight",
+   "room": "ensuite",
+   "pos": [
+    -1.0794,
+    2.7036
+   ],
+   "w": 0.28,
+   "d": 0.28,
+   "h": 0.08,
+   "y": 2.4
+  },
+  {
+   "type": "domelight",
+   "room": "ensuite",
+   "pos": [
+    -0.3937,
+    2.6567
+   ],
+   "w": 0.18,
+   "d": 0.18,
+   "h": 0.05,
+   "y": 2.4,
+   "small": true
   },
   {
    "type": "bath",
@@ -2303,6 +2433,202 @@
    "w": 1.8,
    "d": 0.72,
    "h": 0.56
+  },
+  {
+   "type": "tilepanel",
+   "room": "bath",
+   "pos": [
+    -1.2833,
+    5.072
+   ],
+   "rot": -3.1416,
+   "w": 1.8,
+   "d": 0.008,
+   "h": 0.48,
+   "y": 0.55,
+   "mat": "tileMiniBrick",
+   "name": "Bath side tiles"
+  },
+  {
+   "type": "tilepanel",
+   "room": "bath",
+   "pos": [
+    -2.1793,
+    4.716
+   ],
+   "rot": 1.5708,
+   "w": 0.72,
+   "d": 0.008,
+   "h": 0.48,
+   "y": 0.55,
+   "mat": "tileMiniBrick",
+   "name": "Bath end tiles"
+  },
+  {
+   "type": "pipeledge",
+   "room": "bath",
+   "pos": [
+    -2.1383,
+    3.8584
+   ],
+   "rot": 1.5708,
+   "w": 0.995204616037374,
+   "d": 0.09,
+   "h": 0.14
+  },
+  {
+   "type": "basin",
+   "room": "bath",
+   "pos": [
+    -1.9633,
+    4.111
+   ],
+   "rot": 1.5708,
+   "w": 0.46,
+   "d": 0.4,
+   "h": 0.84
+  },
+  {
+   "type": "tilepanel",
+   "room": "bath",
+   "pos": [
+    -2.1793,
+    4.111
+   ],
+   "rot": 1.5708,
+   "w": 0.46,
+   "d": 0.008,
+   "h": 0.22,
+   "y": 0.84,
+   "mat": "tileMiniBrick",
+   "name": "Basin tile splashback"
+  },
+  {
+   "type": "toilet",
+   "room": "bath",
+   "pos": [
+    -1.8283,
+    3.636
+   ],
+   "rot": 1.5708,
+   "w": 0.36,
+   "d": 0.65,
+   "h": 0.82,
+   "airFresh": true
+  },
+  {
+   "type": "toiletbrush",
+   "room": "bath",
+   "pos": [
+    -2.1333,
+    3.4258
+   ],
+   "rot": 1.5708,
+   "w": 0.09,
+   "d": 0.09,
+   "h": 0.36,
+   "y": 0.154
+  },
+  {
+   "type": "mirror",
+   "room": "bath",
+   "pos": [
+    -2.1783,
+    3.621
+   ],
+   "rot": 1.5708,
+   "w": 0.4,
+   "d": 0.01,
+   "h": 0.46,
+   "y": 1.41
+  },
+  {
+   "type": "vanitylight",
+   "room": "bath",
+   "pos": [
+    -2.1433,
+    3.621
+   ],
+   "rot": 1.5708,
+   "w": 0.38,
+   "d": 0.08,
+   "h": 0.05,
+   "y": 1.93
+  },
+  {
+   "type": "extractor",
+   "room": "bath",
+   "pos": [
+    -2.1673,
+    3.621
+   ],
+   "rot": 1.5708,
+   "w": 0.16,
+   "d": 0.032,
+   "h": 0.16,
+   "y": 2.08
+  },
+  {
+   "type": "shaver",
+   "room": "bath",
+   "pos": [
+    -1.9433,
+    3.3678
+   ],
+   "rot": 0,
+   "w": 0.086,
+   "d": 0.014,
+   "h": 0.146,
+   "y": 1.62
+  },
+  {
+   "type": "towelrail",
+   "room": "bath",
+   "pos": [
+    -1.3033,
+    3.4008
+   ],
+   "rot": 0,
+   "w": 0.5,
+   "d": 0.08,
+   "h": 1.12,
+   "y": 0.86
+  },
+  {
+   "type": "domelight",
+   "room": "bath",
+   "pos": [
+    -1.1135,
+    4.2184
+   ],
+   "w": 0.28,
+   "d": 0.28,
+   "h": 0.08,
+   "y": 2.4
+  },
+  {
+   "type": "domelight",
+   "room": "hall",
+   "pos": [
+    0.6726,
+    3.7689
+   ],
+   "w": 0.24,
+   "d": 0.24,
+   "h": 0.07,
+   "y": 2.4
+  },
+  {
+   "type": "domelight",
+   "room": "hall",
+   "pos": [
+    0.6726,
+    0.9369
+   ],
+   "w": 0.24,
+   "d": 0.24,
+   "h": 0.07,
+   "y": 2.4
   },
   {
    "type": "radiator",
@@ -2538,7 +2864,7 @@
    "h": 1.86,
    "pos": [
     1.7188,
-    0.9353
+    0.9322
    ],
    "rot": 1.5708
   },
@@ -2756,8 +3082,8 @@
    "d": 0.64,
    "h": 1.9,
    "pos": [
-    -1.7309,
-    -1.6338
+    -1.7322,
+    -1.6352
    ],
    "rot": -0.7854
   },
@@ -2782,8 +3108,8 @@
    "d": 0.71,
    "h": 1.08,
    "pos": [
-    -2.5647,
-    2.286
+    -2.566,
+    2.2877
    ],
    "rot": 0.7854
   },
@@ -2855,8 +3181,8 @@
    "d": 0.595,
    "h": 1.13,
    "pos": [
-    0.8447,
-    -4.2091
+    0.846,
+    -4.2103
    ],
    "rot": -0.7854,
    "opts": {
@@ -2909,7 +3235,7 @@
    ],
    "rot": 2.35619,
    "opts": {
-    "open": false
+    "open": true
    }
   },
   {
@@ -2934,9 +3260,25 @@
    "h": 1.28,
    "pos": [
     1.4176,
-    -2.7714
+    -2.7712
    ],
    "rot": 2.35619
+  },
+  {
+   "id": "bed2-bench",
+   "name": "Foldable gym bench (Bed 2)",
+   "type": "gym-bench",
+   "w": 0.425,
+   "d": 1.143,
+   "h": 0.44,
+   "pos": [
+    1.6493,
+    -1.7454
+   ],
+   "rot": 0.5236,
+   "opts": {
+    "open": false
+   }
   }
  ],
  "overlay": {
@@ -2995,5 +3337,85 @@
   "  BS      19.1 cm",
   "  SKD      8.8 cm",
   "  RMS shift: 18.6 cm"
- ]
+ ],
+ "styleOverrides": {
+  "lounge-hygge-sheepskin": {
+   "p": [
+    2.72,
+    3.46
+   ],
+   "r": 0.35
+  },
+  "lounge-hygge-basket": {
+   "p": [
+    4.28,
+    0.78
+   ],
+   "r": 0
+  },
+  "lounge-hygge-olive": {
+   "p": [
+    2.44,
+    4.82
+   ],
+   "r": 0
+  },
+  "bed1-hygge-rug": {
+   "p": [
+    -2.538,
+    0.4959
+   ],
+   "r": 0.7854
+  },
+  "bed1-hygge-sheepskin": {
+   "p": [
+    -3.7012,
+    0.959
+   ],
+   "r": 0.9054
+  },
+  "bed1-hygge-olive": {
+   "p": [
+    -4.6914,
+    0.5845
+   ],
+   "r": 0.7854
+  },
+  "bed2-hygge-rug": {
+   "p": [
+    0.0454,
+    -3.2755
+   ],
+   "r": -0.7854
+  },
+  "bed2-hygge-sheepskin": {
+   "p": [
+    0.5346,
+    -1.8379
+   ],
+   "r": -0.5354,
+   "hidden": true
+  },
+  "bed2-hygge-mat": {
+   "p": [
+    1.4176,
+    -2.7712
+   ],
+   "r": -0.7854
+  },
+  "bed2-hygge-table": {
+   "p": [
+    0.0595,
+    -2.3845
+   ],
+   "r": -0.7854
+  },
+  "bed2-hygge-olive": {
+   "p": [
+    0.0171,
+    -0.8147
+   ],
+   "r": -0.7854
+  }
+ }
 }

@@ -54,6 +54,8 @@
       <label class="toggle"><input type="checkbox" id="optOverlay"><span>Original plan overlay</span></label>
     </section>
 
+    <div id="roomStyles"><!-- Flat lights switch & Scandi Hygge decor panel, built by js/styler.js --></div>
+
     <section>
       <h2>Furniture <span class="muted edit-only">click a piece, then drag</span><span class="muted view-only">view only · click to zoom</span></h2>
       <label class="toggle"><input type="checkbox" id="optFurniture" checked><span>Show furniture</span><kbd>F</kbd></label>
@@ -101,6 +103,13 @@
           <button data-ward="open" title="Slide doors open to view inside">Open</button>
         </div>
       </div>
+      <div class="row-control">
+        <span>Gym bench</span>
+        <div class="seg" role="group" aria-label="Bedroom 2 gym bench">
+          <button data-bench="open" title="Bench set up for training (114 × 43 × 44 cm)">Open</button>
+          <button data-bench="folded" title="Folded upright against the wall (78 × 43 × 24 cm)">Folded</button>
+        </div>
+      </div>
       <ul id="furnList"></ul>
       <div class="seg edit-only">
         <button id="furnUndo" title="Undo last furniture change (⌘Z / Ctrl+Z)" disabled>Undo</button>
@@ -138,6 +147,16 @@
 
   <main id="viewport">
     <button id="panelOpen" class="icon-btn floating" aria-label="Show panel" title="Show panel">&#9776;</button>
+    <nav id="roomBar" aria-label="Switch room">
+      <button data-room-jump="home" class="active" title="3D overview of the whole flat (R)">Overview</button>
+      <button data-room-jump="lounge" title="Best view of Lounge/Diner">Lounge</button>
+      <button data-room-jump="kitchen" title="Best view of Kitchen">Kitchen</button>
+      <button data-room-jump="bed1" title="Best view of Bedroom 1">Bedroom 1</button>
+      <button data-room-jump="bed2" title="Best view of Bedroom 2">Bedroom 2</button>
+      <button data-room-jump="bath" title="Best view of Bathroom">Bathroom</button>
+      <button data-room-jump="ensuite" title="Best view of Ensuite">Ensuite</button>
+      <button data-room-jump="hall" title="Best view of Hallway">Hallway</button>
+    </nav>
     <button id="pegman" aria-label="Drag and drop to walk inside" title="Drag &amp; drop onto any room to enter 1st-person view (or click to walk)">
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
         <circle cx="12" cy="4.8" r="2.4" fill="currentColor"/>
@@ -212,6 +231,11 @@
         <span class="unit">Sliding doors</span>
         <button data-ward="closed" title="Close sliding wardrobe doors">Closed</button>
         <button data-ward="open" title="Slide doors open to view inside">Open</button>
+      </div>
+      <div class="fb-row" id="fbBenchRow" hidden>
+        <span class="unit">Gym bench</span>
+        <button data-bench="open" title="Bench set up for training (114 × 43 × 44 cm)">Open</button>
+        <button data-bench="folded" title="Folded upright against the wall (78 × 43 × 24 cm)">Folded</button>
       </div>
       <div class="fb-row">
         <button data-rot="90" title="Rotate 90° anticlockwise (Shift+Q)">↺ 90°</button>

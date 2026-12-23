@@ -38,12 +38,23 @@ export function decorMaterials() {
     snakeA: ds({ color: 0x2e5530, roughness: 0.45, name: 'SnakeLeaf' }),
     snakeB: ds({ color: 0x5c7a37, roughness: 0.45, name: 'SnakeLeafLight' }),
     pampas: std({ color: 0xe2d3b5, roughness: 1, name: 'Pampas' }),
-    coatCamel: std({ color: 0xa47a4f, roughness: 0.95, name: 'CoatCamel' }),
-    coatNavy: std({ color: 0x27324a, roughness: 0.9, name: 'JacketNavy' }),
-    hoodie: std({ color: 0x8b8e92, roughness: 1, name: 'Hoodie' }),
-    scarf: std({ color: 0xc8962c, roughness: 1, name: 'Scarf' }),
-    felt: std({ color: 0x3a312c, roughness: 0.95, name: 'HatFelt' }),
-    canvasBag: std({ color: 0xcfbb98, roughness: 1, name: 'ToteBag' }),
+    coatCamel: ds(woolTexture() ? { color: 0xb58a5e, map: woolTexture(), bumpMap: woolTexture(), bumpScale: 0.0015, roughness: 0.97, name: 'CoatCamelWool' } : { color: 0xa47a4f, roughness: 0.97, name: 'CoatCamelWool' }),
+    // coat stand garments: wool, quilted nylon, denim + trims
+    pufferNavy: new THREE.MeshPhysicalMaterial({ color: 0x222b40, roughness: 0.42, sheen: 0.6, sheenColor: new THREE.Color(0x6b7ca8), sheenRoughness: 0.4, side: THREE.DoubleSide, name: 'PufferNavyNylon' }),
+    pufferRib: std({ color: 0x161c2b, roughness: 0.9, side: THREE.DoubleSide, name: 'PufferRibCuff' }),
+    denim: ds(denimTexture() ? { color: 0xffffff, map: denimTexture(), roughness: 0.95, name: 'Denim' } : { color: 0x4f6f96, roughness: 0.95, name: 'Denim' }),
+    coatLining: ds({ color: 0x2b2a2e, roughness: 0.85, name: 'CoatLining' }),
+    coatEdge: std({ color: 0x5b3f29, roughness: 0.95, name: 'CoatFrontEdge' }),
+    zip: std({ color: 0x9a9ea5, roughness: 0.32, metalness: 0.75, name: 'Zip' }),
+    buttonHorn: std({ color: 0x3a281d, roughness: 0.35, name: 'ButtonHorn' }),
+    buttonCopper: std({ color: 0xb27a43, roughness: 0.32, metalness: 0.8, name: 'ButtonCopper' }),
+    // foldable gym bench: black PU pads with red sides, black steel frame, foam rollers
+    benchPU: std({ color: 0x151515, roughness: 0.42, name: 'BenchBlackPU' }),
+    benchRed: std({ color: 0xb0171d, roughness: 0.5, name: 'BenchRedPU' }),
+    benchStripe: std({ color: 0x5a5a5c, roughness: 0.5, name: 'BenchStripe' }),
+    benchSteel: std({ color: 0x141414, roughness: 0.38, metalness: 0.55, name: 'BenchSteel' }),
+    benchFoam: std({ color: 0x1b1b1b, roughness: 0.95, name: 'BenchFoam' }),
+
     shade: new THREE.MeshStandardMaterial({ color: 0xf4ede0, emissive: 0xffdca8, emissiveIntensity: 0.35, roughness: 0.9, side: THREE.DoubleSide, name: 'LampShade' }),
     wood: std({ color: 0x9c6b3c, roughness: 0.55, name: 'TrayWood' }),
   };
@@ -56,10 +67,10 @@ export function rng(seed) {
   s = s || 1;
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
-const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length) % arr.length];
+export const pick = (arr, rnd) => arr[Math.floor(rnd() * arr.length) % arr.length];
 const tmp = new THREE.Object3D();
 /** Copy of geo transformed by position / rotation (YXZ) / scale, non-indexed for merging. */
-function xf(geo, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] } = {}) {
+export function xf(geo, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] } = {}) {
   tmp.position.set(...p);
   tmp.rotation.set(r[0], r[1], r[2], 'YXZ');
   tmp.scale.set(...s);
@@ -81,11 +92,11 @@ export class Batch {
     this.map.clear();
   }
 }
-const BOX = new THREE.BoxGeometry(1, 1, 1);
-const cylG = (rt, rb, h, seg = 20, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
+export const BOX = new THREE.BoxGeometry(1, 1, 1);
+export const cylG = (rt, rb, h, seg = 20, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
 
 /** Leaf in the XY plane, base at the origin, tip at +y, gently cupped. */
-function leafGeo(len, wid, shape = 'oval', bend = 0.12) {
+export function leafGeo(len, wid, shape = 'oval', bend = 0.12) {
   const s = new THREE.Shape(), w = wid / 2;
   if (shape === 'fiddle') { // wide towards the tip
     s.moveTo(0, 0);
@@ -128,9 +139,9 @@ function leafGeo(len, wid, shape = 'oval', bend = 0.12) {
 }
 
 /** Leaf whose base sits at p, tilted `pitch` from vertical, facing direction `yaw`. */
-function addLeaf(B, mat, geo, p, yaw, pitch, roll = 0) { B.add(mat, xf(geo, { p, r: [pitch, yaw, roll] })); }
+export function addLeaf(B, mat, geo, p, yaw, pitch, roll = 0) { B.add(mat, xf(geo, { p, r: [pitch, yaw, roll] })); }
 
-function pot(B, mat, r, h, x = 0, z = 0, y0 = 0, F) {
+export function pot(B, mat, r, h, x = 0, z = 0, y0 = 0, F) {
   B.add(mat, xf(cylG(r, r * 0.8, h, 28), { p: [x, y0 + h / 2, z] }));
   B.add(mat, xf(new THREE.TorusGeometry(r * 0.98, 0.008, 6, 28), { p: [x, y0 + h, z], r: [Math.PI / 2, 0, 0] }));
   B.add(F.soil, xf(cylG(r * 0.93, r * 0.93, 0.01, 24), { p: [x, y0 + h - 0.02, z] }));
@@ -140,7 +151,7 @@ function pot(B, mat, r, h, x = 0, z = 0, y0 = 0, F) {
 // ------------------------------------------------------------ ornaments
 /** Small decorative piece standing at (cx, y, cz); returns its width. */
 export function ornament(B, F, rnd, cx, y, cz, hMax, kind = 'any') {
-  const choices = kind === 'small' ? ['orb', 'candle'] : ['vase', 'plant', 'frame', 'bowl', 'candle', 'vase', 'frame', 'plant'];
+  const choices = kind === 'small' ? ['orb', 'bowl'] : ['vase', 'plant', 'frame', 'bowl', 'vase', 'frame', 'plant'];
   const t = pick(choices, rnd);
   if (t === 'vase' && hMax > 0.14) {
     const r = 0.035 + rnd() * 0.02, h = Math.min(hMax - 0.03, 0.12 + rnd() * 0.1);
@@ -172,12 +183,6 @@ export function ornament(B, F, rnd, cx, y, cz, hMax, kind = 'any') {
     B.add(F.ceramicDS, xf(new THREE.SphereGeometry(r, 24, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), { p: [cx, y + r * 0.55, cz], s: [1, 0.55, 1] }));
     for (let i = 0; i < 3; i++) B.add(F.brass, xf(new THREE.SphereGeometry(0.022, 12, 8), { p: [cx + (i - 1) * 0.03, y + 0.035, cz + (i % 2) * 0.015] }));
     return 2 * r + 0.02;
-  }
-  if (t === 'candle' || hMax <= 0.12) {
-    const h = Math.min(hMax - 0.02, 0.06 + rnd() * 0.05);
-    B.add(F.candle, xf(cylG(0.03, 0.03, h, 20), { p: [cx, y + h / 2, cz] }));
-    B.add(F.frameBlack, xf(cylG(0.002, 0.002, 0.012, 4), { p: [cx, y + h + 0.006, cz] }));
-    return 0.08;
   }
   B.add(F.brass, xf(new THREE.SphereGeometry(0.04, 18, 12), { p: [cx, y + 0.04, cz] })); // orb
   return 0.09;
@@ -233,35 +238,264 @@ export function tv(B, F, inches, x, z) {
   return { width: tw + bz, height: th + bz };
 }
 
-// ---------------------------------------------------------- clothes
-function garmentGeo(len, shoulder, hem, thick) {
-  const s = new THREE.Shape();
-  s.moveTo(-0.045, 0);
-  s.lineTo(0.045, 0);
-  s.quadraticCurveTo(shoulder * 0.85, -0.02, shoulder, -0.13);
-  s.lineTo(hem, -len);
-  s.lineTo(-hem, -len);
-  s.lineTo(-shoulder, -0.13);
-  s.quadraticCurveTo(-shoulder * 0.85, -0.02, -0.045, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.018, bevelSegments: 2, curveSegments: 5 });
-  g.translate(0, 0, -thick / 2);
-  return g;
+// ------------------------------------------------------ coat stand + coats
+// A classic black metal coat stand (six hooks round the top, three below) with a
+// long wool coat and two jackets on every other top hook, so they hang a third of
+// a turn apart and side by side. Each hangs by its
+// collar loop: the shoulders fall away from the collar, the body hangs in soft
+// folds to the hem with its sides curving back round the pole, and the sleeves
+// fall forward over the front (or are tucked in at the side next to a wall).
+const sstep = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
+const deg = (d) => (d * Math.PI) / 180;
+/** Hook directions (radians; a hook points along (cos a, 0, -sin a)): overcoat, puffer, denim jacket. With the
+ * stand's back (+z) to a wall, the overcoat faces the room and the puffer's wall-side sleeve is tucked in. */
+export const COAT_HOOKS = [deg(125), deg(245), deg(5)];
+const HOOK_REACH = 0.115, HOOK_DROP = 0.085; // hook tips: distance from the pole, and below the top of the stand
+
+let DENIM;
+/** Blue twill denim (browser only; plain colour in Node). */
+function denimTexture() {
+  if (DENIM !== undefined) return DENIM;
+  DENIM = null;
+  if (typeof document === 'undefined') return DENIM;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d', { willReadFrequently: true }), r = rng('denim');
+  ctx.fillStyle = '#4c6d96';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let k = -256; k < 512; k += 3) {
+    ctx.strokeStyle = r() < 0.5 ? `rgba(178,200,228,${0.16 + r() * 0.2})` : `rgba(28,42,68,${0.14 + r() * 0.16})`;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + 256, 256); ctx.stroke();
+  }
+  const img = ctx.getImageData(0, 0, 256, 256), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const v = (r() - 0.5) * 24; d[i] += v; d[i + 1] += v; d[i + 2] += v; }
+  ctx.putImageData(img, 0, 0);
+  DENIM = new THREE.CanvasTexture(c);
+  DENIM.wrapS = DENIM.wrapT = THREE.RepeatWrapping;
+  DENIM.repeat.set(1 / 0.14, 1 / 0.14);
+  DENIM.colorSpace = THREE.SRGBColorSpace;
+  DENIM.anisotropy = 8;
+  return DENIM;
 }
-/** Coats, a hoodie, scarf, hat and tote bag hanging on a coat stand of height h. */
+
+let WOOL;
+/** Fine woven wool (tinted by the material colour; browser only). */
+function woolTexture() {
+  if (WOOL !== undefined) return WOOL;
+  WOOL = null;
+  if (typeof document === 'undefined') return WOOL;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const ctx = c.getContext('2d', { willReadFrequently: true }), r = rng('wool');
+  ctx.fillStyle = '#e6e2dc';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let k = -256; k < 512; k += 2) { ctx.strokeStyle = `rgba(${r() < 0.5 ? '255,255,255' : '90,80,70'},${0.06 + r() * 0.08})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + 128, 256); ctx.stroke(); }
+  const img = ctx.getImageData(0, 0, 256, 256), d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const v = (r() - 0.5) * 30; d[i] += v; d[i + 1] += v; d[i + 2] += v; }
+  ctx.putImageData(img, 0, 0);
+  WOOL = new THREE.CanvasTexture(c);
+  WOOL.wrapS = WOOL.wrapT = THREE.RepeatWrapping;
+  WOOL.repeat.set(1 / 0.12, 1 / 0.12);
+  WOOL.colorSpace = THREE.SRGBColorSpace;
+  WOOL.anisotropy = 8;
+  return WOOL;
+}
+
+/** Smooth surface from fn(u, v) -> [x, y, z] over a (nu x nv) grid, UVs from uvFn; non-indexed for batching. */
+function surfaceGeo(nu, nv, fn, uvFn) {
+  const pos = [], uv = [], idx = [];
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const u = i / nu, v = j / nv, p = fn(u, v), q = uvFn ? uvFn(u, v) : [u, v];
+    pos.push(p[0], p[1], p[2]);
+    uv.push(q[0], q[1]);
+  }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g.toNonIndexed();
+}
+/** Tube along points with a radius r(k), k = 0..1 along it (sleeves with creases). */
+function taperTube(pts, rFn, seg = 22, radial = 12) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+  const g = new THREE.TubeGeometry(curve, seg, 1, radial, false), p = g.attributes.position, n = g.attributes.normal, c = new THREE.Vector3();
+  for (let i = 0; i <= seg; i++) {
+    curve.getPointAt(i / seg, c);
+    const r = rFn(i / seg);
+    for (let j = 0; j <= radial; j++) { const k = i * (radial + 1) + j; p.setXYZ(k, c.x + n.getX(k) * r, c.y + n.getY(k) * r, c.z + n.getZ(k) * r); }
+  }
+  g.computeVertexNormals();
+  return { geo: g.toNonIndexed(), curve };
+}
+
+/**
+ * One coat or jacket hanging from the hook at angle a (top = height of its collar).
+ * hw / hwHem: half-width at the shoulders / hem; depth: half its thickness; wrap:
+ * how far its sides curve back round the pole. Returns frame(t, s, out) to put
+ * trims on its front: t = 0..1 collar to hem, s = -1..1 across, out = metres proud.
+ */
+function garment(B, mats, o) {
+  const { a, top, len, hw = 0.2, hwHem = 0.22, depth = 0.05, reach = HOOK_REACH, wrap = 0.055, drop = 0.16, fold = 0.008, quilt = 0, bands = 0, seed = 1,
+    sleeveLen = 0.6, sleeveR = 0.048, hemBand = 0, collarBand = 0, vNeck = 0, sleeveQuilt = 0, sleeves = ['front', 'front'] } = o;
+  const { mat, lining, cuff } = mats;
+  const ts = Math.min(0.42, drop / len), ur = [Math.cos(a), -Math.sin(a)], ut = [Math.sin(a), Math.cos(a)];
+  const body = (t) => sstep((t - ts * 0.5) / (ts * 0.9 + 0.08));
+  const W = (t) => (t < ts ? 0.05 + (hw - 0.05) * Math.pow(Math.sin((Math.PI / 2) * (t / ts)), 1.15) : hw + (hwHem - hw) * Math.pow((t - ts) / (1 - ts), 1.2));
+  const C = (t) => reach + 0.012 * body(t), Dd = (t) => 0.02 + (depth - 0.02) * body(t), Wr = (t) => wrap * body(t);
+  const vMask = (t, s) => (vNeck && t < vNeck ? sstep((0.22 * (1 - t / vNeck) - Math.abs(s)) / 0.05) : 0);
+  const radF = (t, s) => { // front surface: plump middle, folds, quilting, sides curving back
+    const c = Math.max(0, Math.cos((s * Math.PI) / 2)), b = body(t);
+    let r = C(t) + Dd(t) * Math.pow(c, 0.7) - Wr(t) * s * s;
+    r += fold * b * (0.6 * Math.sin(s * 7 + seed) + 0.4 * Math.sin(s * 13 + seed * 1.7)) * (0.35 + 0.65 * t) * c;
+    if (quilt) r += quilt * b * Math.pow(Math.abs(Math.sin((Math.PI * bands * (t - ts)) / (1 - ts))), 0.5) * c;
+    if (hemBand && t > 1 - hemBand) r += 0.004 * c;
+    if (collarBand && t < collarBand) r += 0.008 * c;
+    return r - 0.014 * vMask(t, s);
+  };
+  const radB = (t, s) => { const c = Math.max(0, Math.cos((s * Math.PI) / 2)); return C(t) - Dd(t) * 0.7 * Math.pow(c, 0.7) - Wr(t) * s * s; };
+  const at = (t, s, rad) => { const tg = W(t) * Math.sin((s * Math.PI) / 2); return [ur[0] * rad + ut[0] * tg, top - t * len, ur[1] * rad + ut[1] * tg]; };
+  const Fp = (t, s) => at(t, s, radF(t, s)), Bp = (t, s) => at(t, s, radB(t, s));
+  const lerp = (A, Bv, k) => A.map((x, i) => x + (Bv[i] - x) * k);
+  const uvf = (u, v) => [u * 2 * hw, v * len];
+  B.add(mat, surfaceGeo(44, 50, (u, v) => Fp(v, u * 2 - 1), uvf)); // front
+  B.add(lining, surfaceGeo(16, 22, (u, v) => Bp(v, u * 2 - 1), uvf)); // back, towards the pole
+  B.add(mat, surfaceGeo(34, 2, (u, v) => lerp(Fp(1, u * 2 - 1), Bp(1, u * 2 - 1), v), uvf)); // hem
+  B.add(mat, surfaceGeo(12, 2, (u, v) => lerp(Fp(0, u * 2 - 1), Bp(0, u * 2 - 1), v), uvf)); // collar
+  if (vNeck) { // open neck: the dark lining shows between the lapels
+    B.add(lining, surfaceGeo(10, 10, (u, v) => { const t = 0.005 + v * vNeck * 0.98, sv = (u * 2 - 1) * 0.2 * (1 - t / vNeck); return at(t, sv, radF(t, sv) + 0.008); })); // clear of the coarser front mesh where it dips into the V
+  }
+  for (const sg of [-1, 1]) { // sleeves: tucked into the shoulders, falling forward over the front with a slight elbow bend
+    const tl = sleeveLen / len, pick = (k, sOff, rOff) => { const t = Math.min(0.995, ts * 0.7 + k * tl), sv = sg * sOff; return at(t, sv, radF(t, sv) + rOff); };
+    const style = sleeves[sg < 0 ? 0 : 1];
+    const pts = style === 'tuck' // pressed in against the coat's side (e.g. next to a wall)
+      ? [pick(0, 0.7, -0.03), pick(0.28, 0.8, -0.012), pick(0.62, 0.82, -0.008), pick(1, 0.8, -0.012)]
+      : [pick(0, 0.6, -0.03), pick(0.28, 0.68, sleeveR * 0.72), pick(0.62, 0.71, sleeveR * 0.86), pick(1, 0.69, sleeveR * 0.7)];
+    // the sleeve head starts slim inside the shoulder and swells as it comes out, so no tube end shows on the shoulder
+    const rr = (k) => sleeveR * (0.4 + 0.6 * sstep(k / 0.15)) * (1 - 0.16 * k) * (1 + 0.05 * Math.sin(k * 23 + seed + sg) + (sleeveQuilt ? sleeveQuilt * Math.abs(Math.sin(k * Math.PI * 5)) : 0));
+    const { geo, curve } = taperTube(pts, rr);
+    B.add(mat, geo);
+    const end = curve.getPointAt(1), dir = curve.getTangentAt(1);
+    if (cuff) B.add(cuff, taperTube([curve.getPointAt(0.92).toArray(), end.toArray()], () => sleeveR * 0.86, 3).geo);
+    const m = new THREE.Matrix4().compose(end, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir), new THREE.Vector3(1, 1, 1));
+    B.add(lining, new THREE.CircleGeometry(sleeveR * 0.78, 14).toNonIndexed().applyMatrix4(m)); // cuff opening
+  }
+  return (t, s, out = 0) => { // a point on the front with its outward normal: facing (ry) and tilt (rx)
+    const e = 0.012, p = Fp(t, s), tc = Math.max(0, Math.min(1 - e, t)); // differences stay inside the garment
+    const ds = Fp(t, Math.min(1, s + e)).map((x, i) => x - Fp(t, Math.max(-1, s - e))[i]), dt = Fp(tc + e, s).map((x, i) => x - Fp(tc, s)[i]);
+    let n = [dt[1] * ds[2] - dt[2] * ds[1], dt[2] * ds[0] - dt[0] * ds[2], dt[0] * ds[1] - dt[1] * ds[0]];
+    if (n[0] * ur[0] + n[2] * ur[1] < 0) n = n.map((x) => -x);
+    const L = Math.hypot(...n);
+    n = n.map((x) => x / L);
+    return { p: p.map((x, i) => x + n[i] * out), ry: Math.atan2(n[0], n[2]), rx: -Math.asin(Math.max(-1, Math.min(1, n[1]))) };
+  };
+}
+/** A trim (box) on a garment surface: w x h x d, turned `rz` in the surface plane. */
+const trim = (B, mat, f, w, h, d, rz = 0) => B.add(mat, xf(BOX, { p: f.p, r: [f.rx, f.ry, rz], s: [w, h, d] }));
+const button = (B, mat, f, r = 0.011) => B.add(mat, xf(cylG(r, r, 0.006, 14), { p: f.p, r: [Math.PI / 2 + f.rx, f.ry, 0] }));
+/** A strip following the surface along s = sFn(t) from t0 to t1 (zips, front edges, lapels); side shifts it across. */
+const seam = (B, mat, frame, sFn, t0, t1, w, out = 0.002, thick = 0.004, side = 0) => {
+  const S = typeof sFn === 'function' ? sFn : () => sFn, n = 16, X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), m = new THREE.Matrix4();
+  for (let k = 0; k < n; k++) {
+    const ta = t0 + ((t1 - t0) * k) / n, tb = t0 + ((t1 - t0) * (k + 1)) / n, fa = frame(ta, S(ta), out), fb = frame(tb, S(tb), out);
+    const nz = [Math.cos(fa.rx) * Math.sin(fa.ry), -Math.sin(fa.rx), Math.cos(fa.rx) * Math.cos(fa.ry)];
+    Y.set(fa.p[0] - fb.p[0], fa.p[1] - fb.p[1], fa.p[2] - fb.p[2]);
+    const L = Y.length();
+    Z.set(...nz); Y.normalize(); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y);
+    m.makeBasis(X, Y, Z).setPosition((fa.p[0] + fb.p[0]) / 2 + X.x * side, (fa.p[1] + fb.p[1]) / 2 + X.y * side, (fa.p[2] + fb.p[2]) / 2 + X.z * side);
+    B.add(mat, BOX.clone().toNonIndexed().scale(w, L + 0.003, thick).applyMatrix4(m));
+  }
+};
+
+/** A long wool coat and two jackets on the top hooks of a coat stand of height h. */
 export function clothes(B, F, h) {
-  const hang = (geo, mat, a, y, R, tilt = 0.08) =>
-    B.add(mat, xf(geo, { p: [Math.cos(a) * R, y, -Math.sin(a) * R], r: [-tilt, a + Math.PI / 2, 0] })); // hem swings outwards
-  hang(garmentGeo(1.0, 0.21, 0.27, 0.09), F.coatCamel, 0, h - 0.03, 0.15);
-  hang(garmentGeo(0.68, 0.2, 0.22, 0.08), F.coatNavy, Math.PI, h - 0.03, 0.14);
-  hang(garmentGeo(0.6, 0.19, 0.2, 0.08), F.hoodie, 0.5 + (4 * Math.PI) / 3, h - 0.31, 0.14, 0.05);
-  hang(garmentGeo(0.55, 0.06, 0.07, 0.02), F.scarf, Math.PI / 2, h - 0.03, 0.1, 0.02);
-  // hat on top of the pole
-  B.add(F.felt, xf(cylG(0.17, 0.17, 0.012, 32), { p: [0, h + 0.012, 0] }));
-  B.add(F.felt, xf(cylG(0.085, 0.095, 0.1, 28), { p: [0, h + 0.065, 0] }));
-  // tote bag
-  const a = 0.5, R = 0.12, by = h - 0.62;
-  B.add(F.canvasBag, xf(BOX, { p: [Math.cos(a) * R, by - 0.15, -Math.sin(a) * R], r: [0.06, a + Math.PI / 2, 0], s: [0.3, 0.32, 0.06] }));
-  B.add(F.canvasBag, xf(new THREE.TorusGeometry(0.11, 0.008, 6, 20, Math.PI), { p: [Math.cos(a) * (R - 0.04), by + 0.0, -Math.sin(a) * (R - 0.04)], r: [0, a + Math.PI / 2, 0] }));
+  const tip = h - HOOK_DROP, [aCoat, aPuffer, aDenim] = COAT_HOOKS, lining = F.coatLining;
+  // long camel wool overcoat, facing the room: open neck with lapels, horn buttons, pocket flaps
+  const coat = garment(B, { mat: F.coatCamel, lining }, { a: aCoat, top: tip + 0.035, len: 1.02, hw: 0.215, hwHem: 0.235, depth: 0.055, drop: 0.17, fold: 0.009, seed: 1.3, sleeveLen: 0.62, sleeveR: 0.05, vNeck: 0.3 });
+  for (const s of [-1, 1]) seam(B, F.coatCamel, coat, (t) => s * (0.22 * (1 - t / 0.3) + 0.05), 0.02, 0.29, 0.045, 0.006, 0.008); // lapels along the V
+  seam(B, F.coatEdge, coat, -0.03, 0.3, 1, 0.003, 0.002, 0.003); // front edge of the overlapping panel
+  for (const t of [0.4, 0.53]) button(B, F.buttonHorn, coat(t, 0.06, 0.004), 0.012);
+  for (const s of [-1, 1]) { trim(B, F.coatCamel, coat(0.68, s * 0.4, 0.006), 0.13, 0.05, 0.008, s * 0.05); trim(B, lining, coat(0.7, s * 0.4, 0.003), 0.115, 0.004, 0.006, s * 0.05); }
+  // navy quilted puffer: stitched baffles, padded collar, zip, ribbed cuffs (wall-side sleeve tucked in)
+  const puf = garment(B, { mat: F.pufferNavy, lining, cuff: F.pufferRib }, { a: aPuffer, top: tip + 0.04, len: 0.7, hw: 0.16, hwHem: 0.165, depth: 0.058, drop: 0.15, fold: 0.003, quilt: 0.018, bands: 6, seed: 2.1, sleeveLen: 0.6, sleeveR: 0.052, sleeveQuilt: 0.1, hemBand: 0.06, collarBand: 0.07, sleeves: ['tuck', 'front'] });
+  seam(B, F.zip, puf, 0, 0.02, 0.99, 0.008, 0.006, 0.005);
+  trim(B, F.zip, puf(0.08, 0.03, 0.009), 0.012, 0.032, 0.006);
+  // light-wash denim jacket: shirt collar, copper buttons, chest pocket flaps, waistband
+  const den = garment(B, { mat: F.denim, lining }, { a: aDenim, top: tip + 0.035, len: 0.6, hw: 0.17, hwHem: 0.175, depth: 0.045, drop: 0.15, fold: 0.006, seed: 4.2, sleeveLen: 0.58, sleeveR: 0.046, hemBand: 0.09 });
+  for (const s of [-1, 1]) trim(B, F.denim, den(0.05, s * 0.14, 0.007), 0.075, 0.055, 0.006, s * 0.6);
+  for (const t of [0.16, 0.33, 0.5, 0.67, 0.84, 0.95]) button(B, F.buttonCopper, den(t, 0.04, 0.004), 0.009);
+  for (const s of [-1, 1]) { trim(B, F.denim, den(0.3, s * 0.45, 0.007), 0.1, 0.038, 0.007); button(B, F.buttonCopper, den(0.31, s * 0.45, 0.011), 0.007); }
+}
+
+/** Classic black metal coat stand: weighted domed base, slim pole with a ball finial, six curved top hooks and three lower ones with ball tips. */
+export function coatStandModel(g, F, w, d, h, o = {}) {
+  const B = new Batch(), r = Math.min(w, d) / 2;
+  B.add(F.black, xf(cylG(r * 0.55, r * 0.92, 0.035, 40), { p: [0, 0.0175, 0] }));
+  B.add(F.black, xf(new THREE.SphereGeometry(r * 0.55, 32, 8, 0, Math.PI * 2, 0, Math.PI / 2), { p: [0, 0.035, 0], s: [1, 0.2, 1] }));
+  B.add(F.black, xf(cylG(0.028, 0.04, 0.06, 20), { p: [0, 0.075, 0] }));
+  B.add(F.black, xf(cylG(0.0125, 0.0125, h - 0.12, 16), { p: [0, 0.06 + (h - 0.12) / 2, 0] }));
+  B.add(F.black, xf(new THREE.SphereGeometry(0.026, 18, 12), { p: [0, h - 0.035, 0] }));
+  const hook = (a, y, reach, rise) => {
+    const dx = Math.cos(a), dz = -Math.sin(a), V = (k, yy) => new THREE.Vector3(dx * k, yy, dz * k);
+    B.add(F.black, new THREE.TubeGeometry(new THREE.CubicBezierCurve3(V(0.01, y), V(reach * 0.55, y - 0.012), V(reach, y + rise * 0.3), V(reach * 1.02, y + rise)), 16, 0.0065, 8, false).toNonIndexed());
+    B.add(F.black, xf(new THREE.SphereGeometry(0.012, 12, 8), { p: [dx * reach * 1.02, y + rise, dz * reach * 1.02] }));
+  };
+  for (let i = 0; i < 6; i++) hook(COAT_HOOKS[0] + (i * Math.PI) / 3, h - HOOK_DROP - 0.05, HOOK_REACH, 0.05);
+  for (let i = 0; i < 3; i++) hook(COAT_HOOKS[0] + ((2 * i + 1) * Math.PI) / 3, h - 0.45, 0.1, 0.045);
+  B.into(g, true);
+  if (o.clothes) { const C = new Batch(); clothes(C, F, h); C.into(g, true); }
+}
+
+// ------------------------------------------------------- foldable gym bench
+/**
+ * Foldable adjustable weight bench, 114.3 x 42.5 x 44 cm open (33 cm seat + 74 cm backrest, 28 cm wide) and
+ * 78 x 42.5 x 23.5 cm folded. Long axis along z with the backrest end at +z; folded (o.open === false) it stands
+ * upright at that end, so put that end against a wall.
+ */
+export function gymBenchModel(g, F, w, d, h, o = {}) {
+  const B = new Batch(), Z = 1.143 / 2, open = o.open !== false;
+  const put = (mat, geo, p, m) => { geo.translate(...p); B.add(mat, m ? geo.applyMatrix4(m) : geo); };
+  const box = (mat, sx, sy, sz, p, m) => put(mat, new THREE.BoxGeometry(sx, sy, sz).toNonIndexed(), p, m);
+  const rod = (mat, r, len, p, m) => put(mat, new THREE.CylinderGeometry(r, r, len, 20).toNonIndexed().rotateZ(Math.PI / 2), p, m); // along x
+  const strut = (a, b, t = 0.04) => { // square steel tube from a = [y, z] to b, on the centre line
+    const dy = b[0] - a[0], dz = b[1] - a[1];
+    put(F.benchSteel, new THREE.BoxGeometry(t, Math.hypot(dy, dz), t).toNonIndexed().rotateX(Math.atan2(dz, dy)), [0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]);
+  };
+  const at = (x, y, z, rx = 0) => new THREE.Matrix4().makeRotationX(rx).setPosition(x, y, z);
+  const pad = (len, m, stripes) => { // centred on m: length along z, top (y = +0.032) up
+    box(F.benchRed, 0.28, 0.05, len, [0, -0.007, 0], m);
+    box(F.benchPU, 0.284, 0.016, len + 0.004, [0, 0.024, 0], m);
+    box(F.benchPU, 0.25, 0.012, len - 0.03, [0, -0.037, 0], m); // base board
+    if (stripes) for (const x of [-0.055, 0.055]) box(F.benchStripe, 0.012, 0.002, len - 0.05, [x, 0.0325, 0], m);
+  };
+  const foot = (y, z) => { rod(F.benchSteel, 0.03, 0.36, [0, y, z]); for (const s of [-1, 1]) rod(F.benchFoam, 0.036, 0.035, [s * 0.195, y, z]); };
+  const rollers = (y, z) => { rod(F.benchSteel, 0.011, 0.4, [0, y, z]); for (const s of [-1, 1]) rod(F.benchFoam, 0.05, 0.15, [s * 0.11, y, z]); };
+  if (open) {
+    pad(0.33, at(0, 0.408, -0.3435));
+    pad(0.74, at(0, 0.408, 0.2015), true);
+    box(F.benchSteel, 0.05, 0.04, 0.96, [0, 0.35, 0.0]); // main rail under the pads
+    for (const x of [-0.035, 0.035]) box(F.benchSteel, 0.008, 0.07, 0.09, [x, 0.34, -0.17]); // hinge plates
+    foot(0.036, -Z + 0.036);
+    foot(0.036, 0.44);
+    strut([0.34, -0.26], [0.06, -Z + 0.05]); // front leg
+    rollers(0.19, -0.41);
+    const a = [0.33, -0.12], b = [0.06, 0.41]; // adjustment ladder with its notches
+    strut(a, b);
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], n = [u[1], -u[0]];
+    for (let k = 0; k < 6; k++) { const t = 0.12 + k * 0.11; box(F.benchSteel, 0.03, 0.022, 0.018, [0, a[0] + (b[0] - a[0]) * t + n[0] * 0.026, a[1] + (b[1] - a[1]) * t + n[1] * 0.026]); }
+    strut([0.35, 0.5], [0.06, 0.45]); // rear leg
+  } else {
+    const f = Z - 0.235; // folded: front face of the upright backrest
+    pad(0.74, at(0, 0.41, f + 0.033, -Math.PI / 2), true); // backrest upright, facing the room
+    pad(0.33, at(0, 0.57, Z - 0.035, Math.PI / 2)); // seat folded up behind it
+    box(F.benchSteel, 0.05, 0.7, 0.04, [0, 0.41, Z - 0.12]); // rail
+    foot(0.036, f + 0.04);
+    foot(0.036, Z - 0.05);
+    rollers(0.2, Z - 0.12);
+  }
+  B.into(g, true);
 }
 
 // ------------------------------------------------------- lamp, pothos

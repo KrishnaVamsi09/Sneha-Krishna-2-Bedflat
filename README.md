@@ -29,10 +29,15 @@ directly from Finder won't load the model data.
 | Wall height | slider, or Full / Cutaway / Plan |
 | Measure | **Measure** (or `M`), then click two floor points; shows metres and feet/inches |
 | Toggles | room labels (`L`), doors open/closed (`D`), furniture (`F`), plan colours, original-plan overlay |
+| Lounge style | pick **Scandi Hygge**, **Warm Studio**, **Golden Hearth** or the plain lounge (`H` cycles) |
+| Bedroom 1 style | **Scandi Hygge** or the plain room (`B` toggles) |
+| Bedroom 2 style | pick **Scandi Hygge**, **Warm Studio** or the plain room (`G` cycles) |
+| Evening | **Evening lights on** (`N`): dims the daylight and switches on every lamp, LED and ceiling light |
 | Export | **Download 3D model (.glb)** saves the current state, including your furniture where you've put it |
 
 Ready-made exports are in `model/`: `flat.glb` (no furniture) and
-`flat-furnished.glb` (furniture in its starting layout). Both open in Blender,
+`flat-furnished.glb` (furniture in its starting layout, Bedroom 1 in Scandi Hygge
+and Bedroom 2 in Neon Arcade). Both open in Blender,
 macOS Preview / Reality Composer, Windows 3D Viewer and similar tools.
 
 ## Your furniture
@@ -95,6 +100,7 @@ Starting sizes, W × D × H in cm:
 | Rolling whiteboard (Bedroom 2) | 186 × 54 × 188 (180 × 90 cm) or 126 × 54 × 181 (120 × 90 cm), switchable in panel/toolbar |
 | Rolling A-frame TV stand (Bedroom 2) | 137 × 59.5 × 113 (wood shelf 137 × 44, VESA rails, rear cable tray, casters) |
 | OSKARSHAMN wing chair (Bedroom 2) | 82 × 86 × 99 (seat 54 × 54 × 44, birch legs; colour switchable: Black / Red / Grey) |
+| Foldable gym bench (Bedroom 2) | 114.3 × 42.5 × 44 open (33 cm seat + 74 cm backrest, 28 cm wide), 78 × 42.5 × 23.5 folded; **Open / Folded** under *Gym bench* in the side panel or furniture toolbar. Sits between the wing chair and the wardrobe, backrest end to the wall, where the tripod floor lamp was |
 | OSKARSHAMN footstool (Bedroom 2) | 57 × 40 × 42 (storage lid, birch feet, leather pull strap; matches chair colour) |
 | Sliding wardrobe (Bedroom 2) | 117 × 55 × 176 (white, 2 sliding doors open/closed toggle, rails & storage boxes) |
 | AndaSeat Kaiser 3 (Bedroom 2) | 69 × 69 × 128 (maroon PVC leather, carbon-fiber back, 4D armrests, 65 mm casters) |
@@ -109,8 +115,10 @@ These are attached to their furniture, so they move, rotate and resize with it:
 * **TV bench:** a **65″ TV** (144 × 81 cm screen; switchable between **65″** and
   **55″** in the side panel or furniture toolbar) on a pedestal stand, a
   succulent and a vase at the ends, and books on the open shelf
-* **Coat stand:** a camel coat, a navy jacket, a hoodie, a mustard scarf, a hat
-  and a tote bag
+* **Coat stand:** a black metal stand (domed base, six hooks round the top and
+  three lower down) with a long camel wool overcoat facing the room, a navy
+  quilted puffer and a light-wash denim jacket. The puffer's wall-side sleeve is
+  tucked in so it clears the hallway wall
 * **Bookcases:** books (rows, stacks and a few leaning), plus vases, framed
   photos, a small plant, candles and a bowl. On top: a woven basket on one and a
   vase with dried stems on the other.
@@ -127,6 +135,79 @@ The **floor plants** are separate pieces you can drag like the rest:
   kitchen opening and keeps its distance from the radiator.
 * **Snake plant:** in the 42 cm gap between the TV bench and the fridge. It copes
   with low light and frames the TV.
+
+## Bedroom 1 styles
+
+Three cosy, warm decor schemes for Bedroom 1, built around your own furniture
+(the ottoman bed, the STORKLINTA chests, the RÅDMANSÖ wardrobe and the MICKE
+desk stay as they are). Choose one under **Bedroom 1 style** in the side panel
+(or press `B`); the camera flies to the room. **Walk in** shows it at eye level,
+and **Evening lights on** (`N`) dims the daylight and switches on the lamps,
+candles and fairy lights. Your choice is remembered in this browser.
+
+| | Scandi Hygge | Boho Terracotta | Moody Velvet |
+| --- | --- | --- | --- |
+| Feel | soft, light & natural | earthy, layered & sun-baked | deep green, brass & velvet |
+| Walls | oat white, warm sand wall behind the bed | warm cream, limewashed terracotta arch behind the bed | forest green all round (colour-drenched), picture-frame panelling behind the bed |
+| Bed | oatmeal linen duvet, white turned-down sheet, oatmeal shams, chunky cream knit runner, knit / terracotta / sage-stripe cushions | cream duvet, rust kantha quilt, mustard throw, rust shams, mud-cloth / mustard velvet / kilim cushions | ivory duvet, ochre quilted velvet bedspread, faux-fur throw, caramel velvet shams, blush / green / rust velvet cushions |
+| Above the bed | two oak-framed prints | macramé hanging, fairy lights round the arch | gilt-framed landscape with a brass picture light |
+| Lighting | paper-lantern pendant, ribbed ceramic lamps | rattan pendant and lamps | opal globe pendant, brass pleated lamps |
+| Window | oatmeal linen curtains on an oak pole, candles on the sill | bamboo blind, natural linen curtains on a black pole, succulents | ochre velvet curtains near the ceiling on a brass pole, brass candlesticks |
+| Floor | Berber wool rug 290 × 200 + sheepskin | kilim rug 290 × 200 | faded Persian rug 290 × 200 |
+| Plants | olive tree | San Pedro cactus, hanging pothos by the window | rubber plant (between the doors) |
+| Dresser (6-drawer chest) | oak capsule mirror, pampas vase, candle tray, books | rattan sunburst mirror, terracotta vase, basket, trailing pothos | arched brass mirror, eucalyptus, brass candlesticks, perfume tray |
+
+How the pieces behave:
+
+* **On your furniture** (bedding, bedside lamps and books, dresser top, wardrobe
+  shelves and top, desk hutch): built with the piece, so it moves with it. The
+  bedding lifts with the ottoman bed, and the **Bedside lamps** switches still
+  work.
+* **On the walls** (art, arch, panelling, fairy lights): placed on the wall behind
+  the bed, and they follow the bed if you move it along that wall.
+* **Curtains, pendant**: at the window and the ceiling centre.
+* **Rugs and floor plants** appear in the furniture list while their style is
+  chosen, and can be dragged, rotated, resized or hidden like the rest.
+* **Paint the walls** can be unticked to see a style without the paint. Most
+  rentals need the landlord's OK to paint.
+* Pendants hang no lower than about 1.9 m, so they clear your head.
+
+## Bedroom 2 styles (office & gaming)
+
+Three ways to finish Bedroom 2 as a home office and gaming room, around the
+pieces already there: the standing desk with its monitors and the Kaiser chair,
+the TV stand with the PS5, the wing chair and footstool, the sliding wardrobe,
+the 5-drawer chest and the whiteboard. It's a rental, so **nothing is painted
+and there are no candles**: every light plugs in or sticks on, and wall pieces
+are the kind that hang on removable strips. Choose under **Bedroom 2 style**
+(or press `G`); **Evening lights on** (`N`) shows them after dark.
+
+| | Neon Arcade | Warm Studio | Stealth Pro |
+| --- | --- | --- | --- |
+| Feel | gaming first: RGB glow, synthwave, co-op | work first, cosy after hours | clean, calm, grown-up |
+| Behind the TV | hexagon light panels, cyan bias light, two RGB light bars | oak slat acoustic panel with warm bias light | black felt acoustic panels with a cool halo, cool bias light |
+| Desk | magenta under-desk glow, monitor light bars with a purple back-glow | warm under-desk light, monitor light bars | cool under-desk light, monitor light bars |
+| Side wall | "P1 ♥ P2" neon sign | gallery of three prints | picture ledge with monochrome prints |
+| Chest of drawers | lava lamp, game cases, headphones on a stand, synthwave posters above | ceramic lamp, books, a little plant, warm landscape print above | black mushroom lamp, headphones, mountain print above |
+| Lighting | violet smart bulb in the ceiling light, RGB corner floor light, LED strip on the wardrobe | linen drum shade (tripod floor lamp replaced by the gym bench) | black dome shade, black reading lamp over the wing chair |
+| Floor | neon-wave rug, round gaming chair mat, bean bag for player 2 | warm wool rug, clear chair mat, round side table | charcoal rug, black chair mat |
+| Window | blackout roller blind | linen roman blind | blackout roller blind |
+| Plants | snake plant | fiddle-leaf fig, trailing pothos on the wardrobe | rubber plant |
+
+Good to know for this room:
+
+* **The desk faces the window**, so screens are backlit by day. The blackout or
+  roman blinds (tension-fit, no drilling) cut the glare; the monitor light bars
+  light the desk without reflecting on the screens.
+* **Bias lighting** behind the TV and monitors (a soft LED glow behind the
+  screen) makes evening gaming easier on the eyes.
+* The chair mats protect the carpet and let the Kaiser chair roll easily.
+* Lighting pieces are built with the furniture they sit on (TV stand, desk,
+  chest, wardrobe), so they move with it; the wall pieces follow the TV stand,
+  the desk and the chest. Rugs, chair mats, floor lamps, the bean bag, side table
+  and plants are in the furniture list and can be dragged.
+* In evening mode the lights follow what you're looking at: the lamps of the
+  room in view get the real light, the rest just glow.
 
 ## Taken from the photos
 
@@ -219,6 +300,12 @@ js/flat.js                    builds the 3D model from data/plan.json (browser +
 js/furniture.js               your furniture pieces (browser + Node)
 js/decor.js                   TV, books, ornaments, clothes, lamp and plants (merged meshes)
 js/arrange.js                 select / drag / rotate / resize furniture, overlaps, distances
+js/lounge-styles.js           three cosy Lounge styles (Scandi Hygge, Warm Studio, Golden Hearth)
+js/bedroom-styles.js          Bedroom 1 Scandi Hygge decor style (paint, dressing, curtains, rug, plant)
+js/office-styles.js           Bedroom 2 Warm Studio office / gaming style (oak slats, lighting, prints, rug, plant)
+js/style-kit.js               soft furnishings & accessories used by the styles (bedding, curtains, lamps, rugs...)
+js/office-kit.js              LED strips, light bars, neon sign, hexagon panels, floor lamps, blinds, bean bag...
+js/styler.js                  the room style panels and evening lights
 js/walk.js                    first-person walkthrough (eye-level movement, head-bob, wall collision, ceiling)
 js/textures.js                procedural textures (carpet, oak, vinyl, wallpaper, tiles, rugs)
 data/plan.json                fitted plan: walls, openings, rooms, finishes, fixtures, furniture (metres)

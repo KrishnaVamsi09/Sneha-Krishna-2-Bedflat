@@ -72,7 +72,12 @@ function setBoardOnDef(def, size) {
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
 // ---------------------------------------------------------------- arranger
-export function createArranger({ scene, camera, renderer, controls, host, plan, textures, flyTo, isBusy, getFlatRoot, getClip, onSelect, readOnly = false }) {
+export function createArranger({
+  scene, camera, renderer, controls, host, plan, textures, flyTo, isBusy, getFlatRoot, getClip, onSelect, readOnly = false,
+  build = buildFurniture,   // (def, F) => Group; lets room styles dress pieces (js/styler.js)
+  isActive = () => true,    // false = the piece belongs to a style that isn't chosen: not shown, listed or collided
+  onChange,                 // called after every layout change
+}) {
   const $ = (s) => document.querySelector(s);
   const F = createFurnitureMaterials(textures);
   const group = new THREE.Group();
@@ -111,7 +116,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
     const s = saved[base.id] ?? {};
     const def = clone(base);
     if (s.tv && def.opts?.tv) setTvOnDef(def, s.tv);
-    if (typeof s.open === 'boolean' && (def.type === 'ottoman-bed' || def.type === 'wardrobe-sliding')) def.opts = { ...def.opts, open: s.open };
+    if (typeof s.open === 'boolean' && (def.type === 'ottoman-bed' || def.type === 'wardrobe-sliding' || def.type === 'gym-bench')) def.opts = { ...def.opts, open: s.open };
     if (s.sofaMode && def.type === 'sofa-chaise') def.opts = { ...def.opts, mode: s.sofaMode };
     if (typeof s.lamp === 'boolean' && def.type === 'chest-storklinta') def.opts = { ...def.opts, lamp: s.lamp };
     if (s.boardSize && def.type === 'whiteboard-rolling') setBoardOnDef(def, s.boardSize);
@@ -124,52 +129,56 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
 
   function rebuild(it) {
     if (it.obj) { group.remove(it.obj); it.obj.traverse((o) => o.geometry?.dispose()); }
-    it.obj = buildFurniture(it.def, F);
+    it.obj = build(it.def, F);
     it.obj.traverse((o) => { o.userData.furnId = it.def.id; });
     poseItem(it.obj, it.pos, it.rot);
-    it.obj.visible = !it.hidden;
+    it.obj.visible = shownNow(it);
     group.add(it.obj);
   }
+  function shownNow(it) { return !it.hidden && isActive(it.def); }
 
-  function serializeLayout() {
+  function serializeLayout(full = false) {
     const out = {};
     for (const it of items) {
       const sized = it.def.w !== it.base.w || it.def.d !== it.base.d || it.def.h !== it.base.h;
       const tvChanged = it.def.opts?.tv && it.def.opts.tv !== it.base.opts?.tv;
-      const bedChanged = (it.def.type === 'ottoman-bed' || it.def.type === 'wardrobe-sliding') && !!it.def.opts?.open !== !!it.base.opts?.open;
+      const isOpenable = it.def.type === 'ottoman-bed' || it.def.type === 'wardrobe-sliding' || it.def.type === 'gym-bench';
+      const bedChanged = isOpenable && !!it.def.opts?.open !== !!it.base.opts?.open;
       const sofaChanged = it.def.type === 'sofa-chaise' && (it.def.opts?.mode ?? 'sofa') !== (it.base.opts?.mode ?? 'sofa');
       const lampChanged = it.def.type === 'chest-storklinta' && !!it.def.opts?.lamp !== !!it.base.opts?.lamp;
       const boardChanged = it.def.type === 'whiteboard-rolling' && (it.def.opts?.size ?? 180) !== (it.base.opts?.size ?? 180);
-      const chairColChanged = (it.def.type === 'wing-chair' || it.def.type === 'footstool-storage') && (it.def.opts?.color ?? 'red') !== (it.base.opts?.color ?? 'red');
+      const isChairSet = it.def.type === 'wing-chair' || it.def.type === 'footstool-storage';
+      const chairColChanged = isChairSet && (it.def.opts?.color ?? 'red') !== (it.base.opts?.color ?? 'red');
       const hiddenChanged = it.hidden !== !!it.base.opts?.hidden;
       out[it.def.id] = {
         p: it.pos.map((v) => +v.toFixed(4)),
         r: +it.rot.toFixed(5),
-        ...(hiddenChanged ? { hidden: it.hidden } : {}),
-        ...(sized ? { w: it.def.w, d: it.def.d, h: it.def.h } : {}),
-        ...(tvChanged ? { tv: it.def.opts.tv } : {}),
-        ...(bedChanged ? { open: !!it.def.opts.open } : {}),
-        ...(sofaChanged ? { sofaMode: it.def.opts.mode } : {}),
-        ...(lampChanged ? { lamp: !!it.def.opts.lamp } : {}),
-        ...(boardChanged ? { boardSize: it.def.opts.size } : {}),
-        ...(chairColChanged ? { chairColor: it.def.opts.color } : {}),
+        ...((full && it.hidden) || hiddenChanged ? { hidden: it.hidden } : {}),
+        ...(full || sized ? { w: it.def.w, d: it.def.d, h: it.def.h } : {}),
+        ...(it.def.opts?.tv && (full || tvChanged) ? { tv: it.def.opts.tv } : {}),
+        ...(isOpenable && (full || bedChanged) ? { open: !!it.def.opts?.open } : {}),
+        ...(it.def.type === 'sofa-chaise' && (full || sofaChanged) ? { sofaMode: it.def.opts?.mode ?? 'sofa' } : {}),
+        ...(it.def.type === 'chest-storklinta' && (full || lampChanged) ? { lamp: !!it.def.opts?.lamp } : {}),
+        ...(it.def.type === 'whiteboard-rolling' && (full || boardChanged) ? { boardSize: it.def.opts?.size ?? 180 } : {}),
+        ...(isChairSet && (full || chairColChanged) ? { chairColor: it.def.opts?.color ?? 'red' } : {}),
       };
     }
     return out;
   }
 
   function save() {
+    onChange?.();
     if (readOnly) return;
     try { localStorage.setItem(STORE, JSON.stringify(serializeLayout())); } catch { /* private mode etc. */ }
   }
 
   function collisions(it) {
-    if (it.hidden || isRug(it.def)) return [];
+    if (!shownNow(it) || isRug(it.def)) return [];
     const mine = partsPolys(it.pos, it.rot, footprintParts(it.def));
     const hits = new Set();
     for (const o of obstacles) if (mine.some((P) => overlap(P, o.poly))) hits.add(o.name);
     for (const other of items) {
-      if (other === it || other.hidden || isRug(other.def)) continue;
+      if (other === it || !shownNow(other) || isRug(other.def)) continue;
       const theirs = partsPolys(other.pos, other.rot, footprintParts(other.def));
       if (mine.some((P) => theirs.some((Q) => overlap(P, Q)))) hits.add(other.def.name);
     }
@@ -262,7 +271,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
   }
 
   // ------------------------------------------------------------ the UI
-  const bar = $('#furnBar'), barName = $('#fbName'), barWarn = $('#fbWarn'), fbTvRow = $('#fbTvRow'), fbBedRow = $('#fbBedRow'), fbSofaRow = $('#fbSofaRow'), fbLampRow = $('#fbLampRow'), fbBoardRow = $('#fbBoardRow'), fbChairColRow = $('#fbChairColRow'), fbWardRow = $('#fbWardRow');
+  const bar = $('#furnBar'), barName = $('#fbName'), barWarn = $('#fbWarn'), fbTvRow = $('#fbTvRow'), fbBedRow = $('#fbBedRow'), fbSofaRow = $('#fbSofaRow'), fbLampRow = $('#fbLampRow'), fbBoardRow = $('#fbBoardRow'), fbChairColRow = $('#fbChairColRow'), fbWardRow = $('#fbWardRow'), fbBenchRow = $('#fbBenchRow');
   const inW = $('#fbW'), inD = $('#fbD'), inH = $('#fbH');
   const list = $('#furnList');
   let sel = null, snapOn = true;
@@ -310,7 +319,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
         rebuild(it);
       } else {
         poseItem(it.obj, it.pos, it.rot);
-        it.obj.visible = !it.hidden;
+        it.obj.visible = shownNow(it);
       }
     }
     const nextSel = snap.selId ? items.find((i) => i.def.id === snap.selId && !i.hidden) : null;
@@ -326,6 +335,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
       fbBoardRow.hidden = sel.def.type !== 'whiteboard-rolling';
       fbChairColRow.hidden = sel.def.type !== 'wing-chair' && sel.def.type !== 'footstool-storage';
       fbWardRow.hidden = sel.def.type !== 'wardrobe-sliding';
+      fbBenchRow.hidden = sel.def.type !== 'gym-bench';
       inW.value = Math.round(sel.def.w * 100);
       inD.value = Math.round(sel.def.d * 100);
       inH.value = Math.round(sel.def.h * 100);
@@ -337,6 +347,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
     syncBoardUI();
     syncChairColUI();
     syncWardUI();
+    syncBenchUI();
     save();
     refreshAll();
     syncUndoUI();
@@ -356,7 +367,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
   undoBtn?.addEventListener('click', () => undo());
   const copyBtn = $('#furnCopy');
   copyBtn?.addEventListener('click', async () => {
-    const json = JSON.stringify(serializeLayout());
+    const json = JSON.stringify(serializeLayout(true));
     try {
       await navigator.clipboard.writeText(json);
       const prev = copyBtn.textContent;
@@ -374,6 +385,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
   const boardItem = () => items.find((i) => i.def.type === 'whiteboard-rolling');
   const chairSetItems = () => items.filter((i) => i.def.type === 'wing-chair' || i.def.type === 'footstool-storage');
   const wardItem = () => items.find((i) => i.def.type === 'wardrobe-sliding');
+  const benchItem = () => items.find((i) => i.def.type === 'gym-bench');
   function syncTvUI() {
     const tv = tvItem()?.def.opts?.tv;
     document.querySelectorAll('[data-tv]').forEach((b) => b.classList.toggle('active', +b.dataset.tv === tv));
@@ -407,6 +419,20 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
   function syncWardUI() {
     const open = !!wardItem()?.def.opts?.open;
     document.querySelectorAll('[data-ward]').forEach((b) => b.classList.toggle('active', (b.dataset.ward === 'open') === open));
+  }
+  function syncBenchUI() {
+    const open = benchItem()?.def.opts?.open !== false;
+    document.querySelectorAll('[data-bench]').forEach((b) => b.classList.toggle('active', (b.dataset.bench === 'open') === open));
+  }
+  function setBenchOpen(open) {
+    const it = benchItem();
+    if (!it || (it.def.opts?.open !== false) === !!open) return;
+    pushUndo();
+    it.def.opts = { ...it.def.opts, open: !!open };
+    rebuild(it);
+    syncBenchUI();
+    save();
+    refreshAll();
   }
   function setTvSize(inches) {
     const it = tvItem();
@@ -486,6 +512,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
     it.def.opts = { ...it.def.opts, open: !!open };
     rebuild(it);
     syncWardUI();
+    syncBenchUI();
     save();
     refreshAll();
   }
@@ -497,11 +524,12 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
   document.querySelectorAll('[data-board]').forEach((b) => b.addEventListener('click', () => setBoardSize(+b.dataset.board)));
   document.querySelectorAll('[data-chair-col]').forEach((b) => b.addEventListener('click', () => setChairColor(b.dataset.chairCol)));
   document.querySelectorAll('[data-ward]').forEach((b) => b.addEventListener('click', () => setWardOpen(b.dataset.ward === 'open')));
+  document.querySelectorAll('[data-bench]').forEach((b) => b.addEventListener('click', () => setBenchOpen(b.dataset.bench === 'open')));
 
   function renderList() {
     list.innerHTML = '';
     for (const it of items) {
-      if (readOnly && it.hidden) continue;
+      if ((readOnly && it.hidden) || !isActive(it.def)) continue;
       const li = document.createElement('li');
       li.className = (it === sel ? 'sel ' : '') + (it.warn.length ? 'bad' : '');
       li.title = readOnly ? 'Zoom to this piece' : it.warn.length ? `Overlaps ${it.warn.join(', ')}` : 'Select and zoom to this piece';
@@ -560,6 +588,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
     fbBoardRow.hidden = it.def.type !== 'whiteboard-rolling';
     fbChairColRow.hidden = it.def.type !== 'wing-chair' && it.def.type !== 'footstool-storage';
     fbWardRow.hidden = it.def.type !== 'wardrobe-sliding';
+    fbBenchRow.hidden = it.def.type !== 'gym-bench';
     inW.value = Math.round(it.def.w * 100);
     inD.value = Math.round(it.def.d * 100);
     inH.value = Math.round(it.def.h * 100);
@@ -570,6 +599,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
     syncBoardUI();
     syncChairColUI();
     syncWardUI();
+    syncBenchUI();
     refreshAll();
   }
   function deselect() {
@@ -583,7 +613,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
     if (it.hidden === !!hidden) return;
     pushUndo();
     it.hidden = hidden;
-    it.obj.visible = !hidden;
+    it.obj.visible = shownNow(it);
     if (hidden && sel === it) deselect();
     save();
     refreshAll();
@@ -741,6 +771,7 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
       it.hidden = !!it.base.opts?.hidden;
       rebuild(it);
     }
+    onChange?.();
     deselect();
     syncTvUI();
     syncBedUI();
@@ -749,6 +780,16 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
     syncBoardUI();
     syncChairColUI();
     syncWardUI();
+    syncBenchUI();
+    refreshAll();
+  }
+  /** Rebuild pieces whose look depends on outside state (room styles), and re-check what's shown. */
+  function restyle(pred = () => true) {
+    for (const it of items) {
+      if (pred(it.def)) rebuild(it);
+      else it.obj.visible = shownNow(it);
+    }
+    if (sel && !shownNow(sel)) deselect();
     refreshAll();
   }
   syncTvUI();
@@ -758,7 +799,8 @@ export function createArranger({ scene, camera, renderer, controls, host, plan, 
   syncBoardUI();
   syncChairColUI();
   syncWardUI();
+  syncBenchUI();
   syncUndoUI();
   refreshAll();
-  return { group, items, setVisible, setSnap: (v) => { snapOn = v; }, setTvSize, setBedOpen, setSofaMode, setBedsideLamps, setBoardSize, setChairColor, setWardOpen, undo, redo, reset, deselect, select: (id) => { const it = items.find((i) => i.def.id === id); if (it) select(it); return it; } };
+  return { group, items, F, setVisible, setSnap: (v) => { snapOn = v; }, setTvSize, setBedOpen, setSofaMode, setBedsideLamps, setBoardSize, setChairColor, setWardOpen, undo, redo, reset, restyle, deselect, select: (id) => { const it = items.find((i) => i.def.id === id); if (it) select(it); return it; } };
 }

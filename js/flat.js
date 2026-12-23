@@ -38,6 +38,12 @@ export function createMaterials(tex = {}) {
     door: std({ color: 0xf8f7f3, roughness: 0.5, name: 'Door' }),
     lining: std({ color: 0xffffff, roughness: 0.5, name: 'DoorLining' }),
     chrome: std({ color: 0xd8dce0, metalness: 0.9, roughness: 0.22, name: 'Chrome' }),
+    mirrorGlass: std({ color: 0xdce4ea, metalness: 0.96, roughness: 0.05, name: 'MirrorGlass' }),
+    mosaicGrey: mapped('mosaicGrey', 0x878a8b, { roughness: 0.26, metalness: 0.08, name: 'MosaicGrey' }),
+    tileMiniBrick: mapped('tileMiniBrick', 0xf4f4f2, { roughness: 0.16, metalness: 0.04, name: 'TileMiniBrick' }),
+    rollerBlack: std({ color: 0x16171a, roughness: 0.88, side: THREE.DoubleSide, name: 'RollerBlindBlack' }),
+    stoneware: std({ color: 0xa49b8e, roughness: 0.72, name: 'Stoneware' }),
+    airFreshTeal: std({ color: 0x359691, roughness: 0.4, name: 'AirFreshTeal' }),
     frame: std({ color: 0xfafafa, roughness: 0.5, name: 'WindowFrame' }),
     glass: glass(0x9fd3ea, 0.28),
     frosted: glass(0xeef5f8, 0.78),
@@ -58,6 +64,8 @@ export function createMaterials(tex = {}) {
     dark: std({ color: 0x2c2d30, roughness: 0.5, name: 'Dark' }),
     radiator: std({ color: 0xf4f4f1, roughness: 0.35, name: 'Radiator' }),
     bulb: new THREE.MeshStandardMaterial({ color: 0xfff6e0, emissive: 0xffe3a8, emissiveIntensity: 2.2, roughness: 0.3, name: 'Bulb' }),
+    bathLight: new THREE.MeshStandardMaterial({ color: 0xfbfaf6, emissive: 0xffeacc, emissiveIntensity: 2.0, roughness: 0.25, name: 'BathLightGlass' }),
+    kitchenLed: new THREE.MeshStandardMaterial({ color: 0xfff7e8, emissive: 0xffd599, emissiveIntensity: 2.4, roughness: 0.25, name: 'KitchenUnderCabLED' }),
   };
 }
 
@@ -102,6 +110,22 @@ function cyl(rTop, rBot, h, mat, x = 0, y = 0, z = 0, seg = 24) {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, seg), mat);
   m.position.set(x, y, z);
   m.castShadow = m.receiveShadow = true;
+  return m;
+}
+/** Thin tiled panel whose UVs are in true physical metres so mosaic/brick tiles stay unstretched. */
+function tileRect(w, h, t, mat, x = 0, y = 0, z = 0) {
+  const geo = new THREE.BoxGeometry(w, h, t);
+  const uv = geo.attributes.uv, nor = geo.attributes.normal;
+  for (let i = 0; i < uv.count; i++) {
+    const nx = Math.abs(nor.getX(i)), ny = Math.abs(nor.getY(i));
+    if (nx > 0.5) uv.setXY(i, uv.getX(i) * t, uv.getY(i) * h);
+    else if (ny > 0.5) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * t);
+    else uv.setXY(i, uv.getX(i) * w, uv.getY(i) * h);
+  }
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = false;
+  m.receiveShadow = true;
   return m;
 }
 /** Group whose local +x runs along u and local +z along n (plan vectors). */
@@ -354,6 +378,17 @@ function buildWindow(w, o, H, M) {
     for (let yy = top - 0.042; yy > top - drop; yy -= 0.018) g.add(bit(gw - 0.01, 0.004, 0.04, M.blind, 0, yy, z));
     g.add(bit(gw - 0.01, 0.01, 0.045, M.blind, 0, top - drop, z));
   }
+  if (o.rollerBlind && full) {
+    // Black fabric roller blind mounted at top of reveal, pulled halfway down with white side pull chain (photo 5/11)
+    const mat = o.rollerBlind === 'black' ? M.rollerBlack : M.curtainGrey;
+    const bw = L + 0.04, drop = h * 0.48, topY = y1 + 0.025, bz = zIn * (w.t / 2 + 0.016);
+    g.add(cyl(0.018, 0.018, bw, mat, 0, topY, bz, 16).rotateZ(Math.PI / 2));
+    for (const s of [-1, 1]) g.add(bit(0.012, 0.036, 0.045, M.plastic, s * (bw / 2 + 0.006), topY, zIn * (w.t / 2 + 0.012)));
+    g.add(bit(bw - 0.01, drop, 0.006, mat, 0, topY - drop / 2, bz + zIn * 0.012));
+    g.add(bit(bw - 0.01, 0.014, 0.012, mat, 0, topY - drop, bz + zIn * 0.012));
+    // White side pull bead chain on the right edge
+    g.add(cyl(0.003, 0.003, h * 0.92, M.plastic, bw / 2 - 0.005, topY - h * 0.46, bz + zIn * 0.014, 6));
+  }
   if (o.curtains && full) {
     // Brushed steel curtain pole + gathered mid-grey eyelet curtains hanging either side of the window
     const poleY = Math.min(H - 0.06, y1 + 0.065);
@@ -478,17 +513,24 @@ function buildFixture(f, M) {
         return g;
       }
       let y0 = 0, hh = h;
-      if (f.variant === 'hood') { // integrated oak shaker canopy hood (raised 16 cm) + white ceiling duct boxing
+      if (f.variant === 'hood') { // integrated oak shaker canopy hood (raised 16 cm) + white ceiling duct boxing + twin LED hob spots
         y0 = 0.16; hh = h - 0.16;
         g.add(bit(w - 0.04, 0.015, d - 0.02, M.dark, 0, y0 + 0.008, 0));
+        for (const sx of [-0.15, 0.15]) {
+          g.add(cyl(0.028, 0.028, 0.006, M.chrome, sx, y0 - 0.002, 0.01, 14));
+          g.add(cyl(0.020, 0.020, 0.004, M.kitchenLed, sx, y0 - 0.004, 0.01, 14));
+        }
         // White painted extractor duct box rising to the ceiling
         const ductH = Math.max(0.1, 2.4 - (f.y + h));
         g.add(box(w - 0.06, ductH, d * 0.72, M.wall, 0, h + ductH / 2, -d * 0.14));
       }
       g.add(box(w - 0.002, hh, d - 0.02, M.cabinet, 0, y0 + hh / 2, -0.01));
-      // Top cornice & bottom pelmet trim (as in the photo)
+      // Top cornice & bottom pelmet trim + slim warm under-cabinet LED task bar (under door/double/boiler units)
       g.add(bit(w + 0.02, 0.028, d + 0.02, M.cabinet, 0, h + 0.014, 0.01));
-      if (f.variant !== 'hood') g.add(bit(w + 0.01, 0.02, d + 0.01, M.cabinet, 0, y0 - 0.01, 0.005));
+      if (f.variant !== 'hood') {
+        g.add(bit(w + 0.01, 0.02, d + 0.01, M.cabinet, 0, y0 - 0.01, 0.005));
+        g.add(bit(Math.max(0.18, w - 0.10), 0.008, 0.016, M.kitchenLed, 0, y0 - 0.005, -d / 2 + 0.06));
+      }
       if (f.variant === 'boiler') {
         // Deeper, lower-hanging corner boiler housing with copper pipes peeking below
         shakerDoor(g, M, w - 0.006, hh - 0.006, 0, y0 + hh / 2, front, [-xs * (w / 2 - 0.065), -hh / 2 + 0.11, true]);
@@ -524,51 +566,223 @@ function buildFixture(f, M) {
       return g;
     }
     case 'toilet': {
+      // Close-coupled white WC matching listing photos 5/11 & 8/11
       const g = placed(f, 'Toilet');
-      g.add(box(0.36, 0.38, 0.17, M.ceramic, 0, 0.6, -d / 2 + 0.085));
-      const bowl = cyl(0.18, 0.11, 0.4, M.ceramic, 0, 0.2, -d / 2 + 0.17 + 0.23);
-      bowl.scale.z = 1.35;
+      // Cistern + bevelled lid + chrome top dual-flush button
+      g.add(box(0.36, 0.37, 0.165, M.ceramic, 0, 0.61, -d / 2 + 0.085));
+      g.add(box(0.375, 0.022, 0.175, M.ceramic, 0, 0.805, -d / 2 + 0.085));
+      g.add(cyl(0.018, 0.018, 0.008, M.chrome, 0, 0.818, -d / 2 + 0.085, 16));
+      // Tapered ceramic pedestal base + deep oval pan + contoured seat & closed lid
+      const base = cyl(0.115, 0.135, 0.24, M.ceramic, 0, 0.12, -d / 2 + 0.34, 24);
+      base.scale.z = 1.25;
+      g.add(base);
+      const bowl = cyl(0.185, 0.12, 0.22, M.ceramic, 0, 0.30, -d / 2 + 0.38, 28);
+      bowl.scale.z = 1.32;
       g.add(bowl);
-      const seat = cyl(0.175, 0.175, 0.03, M.ceramic, 0, 0.415, -d / 2 + 0.17 + 0.23);
-      seat.scale.z = 1.35;
+      // Connecting neck from bowl back to wall
+      g.add(box(0.22, 0.28, 0.24, M.ceramic, 0, 0.25, -d / 2 + 0.16));
+      const seat = cyl(0.18, 0.18, 0.018, M.ceramic, 0, 0.418, -d / 2 + 0.39, 28);
+      seat.scale.z = 1.30;
       g.add(seat);
+      const lid = cyl(0.175, 0.178, 0.016, M.ceramic, 0, 0.436, -d / 2 + 0.385, 28);
+      lid.scale.z = 1.28;
+      g.add(lid);
+      // Optional small white-and-teal air freshener on top of cistern (photo 5/11)
+      if (f.airFresh) {
+        g.add(bit(0.055, 0.055, 0.026, M.plastic, -0.01, 0.845, -d / 2 + 0.085));
+        g.add(cyl(0.013, 0.013, 0.028, M.airFreshTeal, -0.01, 0.848, -d / 2 + 0.085, 12).rotateX(Math.PI / 2));
+      }
       return g;
     }
     case 'basin': {
+      // Classic curved UK pedestal washbasin matching photos 5/11 & 8/11
       const g = placed(f, 'Basin');
-      g.add(cyl(0.07, 0.1, 0.7, M.ceramic, 0, 0.35, -d / 2 + 0.15));
-      const top = cyl(w / 2, w / 2 - 0.03, 0.16, M.ceramic, 0, f.h - 0.08, 0, 32);
-      top.scale.z = d / w;
+      const pedH = f.h - 0.15;
+      g.add(cyl(0.068, 0.095, pedH, M.ceramic, 0, pedH / 2, -d / 2 + 0.16, 24));
+      // Rounded D-shaped basin bowl + rolled front lip
+      const top = cyl(w / 2, w / 2 - 0.045, 0.155, M.ceramic, 0, f.h - 0.078, 0.01, 32);
+      top.scale.z = (d - 0.02) / w;
       g.add(top);
-      const inner = cyl(w / 2 - 0.05, w / 2 - 0.05, 0.01, M.water, 0, f.h + 0.001, 0.02, 32);
-      inner.scale.z = (d - 0.1) / (w - 0.1);
+      g.add(box(w * 0.92, 0.145, d * 0.42, M.ceramic, 0, f.h - 0.075, -d / 2 + d * 0.21));
+      const inner = cyl(w / 2 - 0.055, w / 2 - 0.055, 0.01, M.water, 0, f.h + 0.001, 0.03, 32);
+      inner.scale.z = (d - 0.13) / (w - 0.11);
       g.add(inner);
-      g.add(cyl(0.012, 0.012, 0.16, M.chrome, 0, f.h + 0.08, -d / 2 + 0.04));
+      // Chrome mono mixer tap (spout + lever + chrome drain plug)
+      g.add(cyl(0.016, 0.020, 0.105, M.chrome, 0, f.h + 0.052, -d / 2 + 0.055, 16));
+      g.add(bit(0.016, 0.014, 0.095, M.chrome, 0, f.h + 0.085, -d / 2 + 0.10));
+      g.add(bit(0.014, 0.010, 0.06, M.chrome, 0, f.h + 0.112, -d / 2 + 0.075));
+      g.add(cyl(0.02, 0.02, 0.004, M.chrome, 0, f.h + 0.007, 0.015, 14));
       return g;
     }
     case 'bath': {
+      // Panelled white acrylic bath with recessed kick plinth, chrome grab handle & twin pillar taps (photo 5/11)
       const g = placed(f, 'Bath');
-      const rim = 0.06, h = f.h;
-      g.add(box(w, 0.12, d, M.ceramic, 0, 0.06, 0));
+      const rim = 0.06, h = f.h, kick = 0.065;
+      // Bath side front panel + recessed bottom kick strip + top rim lip
+      g.add(box(w, h - kick - 0.03, 0.024, M.ceramic, 0, kick + (h - kick - 0.03) / 2, d / 2 - 0.014));
+      g.add(box(w, kick, 0.024, M.ceramic, 0, kick / 2, d / 2 - 0.032));
+      g.add(box(w, 0.034, 0.055, M.ceramic, 0, h - 0.017, d / 2 - 0.022));
+      // Inner tub shell & walls
+      g.add(box(w - 0.02, 0.12, d - 0.04, M.ceramic, 0, 0.06, -0.01));
       g.add(box(w, h, rim, M.ceramic, 0, h / 2, -d / 2 + rim / 2));
-      g.add(box(w, h, rim, M.ceramic, 0, h / 2, d / 2 - rim / 2));
-      g.add(box(rim * 2, h, d, M.ceramic, -w / 2 + rim, h / 2, 0));
-      g.add(box(rim * 2, h, d, M.ceramic, w / 2 - rim, h / 2, 0));
-      g.add(box(w - rim * 4, 0.01, d - rim * 2, M.water, 0, 0.125, 0));
-      g.add(cyl(0.014, 0.014, 0.14, M.chrome, w / 2 - 0.07, h + 0.07, -0.08));
-      g.add(cyl(0.014, 0.014, 0.14, M.chrome, w / 2 - 0.07, h + 0.07, 0.08));
+      g.add(box(rim * 2, h, d - 0.02, M.ceramic, -w / 2 + rim, h / 2, -0.01));
+      g.add(box(rim * 2, h, d - 0.02, M.ceramic, w / 2 - rim, h / 2, -0.01));
+      g.add(box(w - rim * 4, 0.01, d - rim * 2.2, M.water, 0, 0.125, -0.01));
+      // Chrome bath waste drain at tap end (+x)
+      g.add(cyl(0.026, 0.026, 0.006, M.chrome, w / 2 - 0.22, 0.131, -0.01, 16));
+      // Twin chrome bath mixer taps with crosshead handles at BL wall end (+x)
+      for (const tz of [-0.09, 0.09]) {
+        g.add(cyl(0.018, 0.022, 0.085, M.chrome, w / 2 - 0.075, h + 0.042, tz, 16));
+        g.add(bit(0.052, 0.012, 0.012, M.chrome, w / 2 - 0.075, h + 0.09, tz));
+        g.add(bit(0.012, 0.012, 0.052, M.chrome, w / 2 - 0.075, h + 0.09, tz));
+      }
+      g.add(cyl(0.015, 0.015, 0.18, M.chrome, w / 2 - 0.075, h + 0.048, 0, 14).rotateX(Math.PI / 2));
+      g.add(bit(0.11, 0.018, 0.022, M.chrome, w / 2 - 0.13, h + 0.052, 0));
+      // Chrome arched bath grab handle mounted on the front rim (clearly visible in photo 5/11)
+      const hx = 0.05, hz = d / 2 - 0.042;
+      for (const sx of [-0.09, 0.09]) g.add(cyl(0.011, 0.013, 0.042, M.chrome, hx + sx, h + 0.021, hz, 12));
+      g.add(cyl(0.010, 0.010, 0.18, M.chrome, hx, h + 0.042, hz, 12).rotateZ(Math.PI / 2));
       return g;
     }
     case 'shower': {
+      // Ensuite recessed shower cubicle matching photo 8/11:
+      // raised white acrylic tray, floor-to-ceiling grey glass-mosaic walls, white aluminium framed glass door & chrome riser
       const g = placed(f, 'Shower');
-      g.add(box(w, 0.06, d, M.ceramic, 0, 0.03, 0));
-      const pane = box(w * 0.55, 1.95, 0.01, M.showerGlass, -w / 2 + w * 0.275, 1.035, d / 2 - 0.01);
-      pane.castShadow = false;
-      g.add(pane);
-      g.add(box(0.02, 1.95, 0.03, M.chrome, -w / 2 + 0.01, 1.035, d / 2 - 0.01));
-      g.add(box(0.02, 1.95, 0.03, M.chrome, -w / 2 + w * 0.55, 1.035, d / 2 - 0.01));
-      g.add(cyl(0.012, 0.012, 1.1, M.chrome, 0, 1.4, -d / 2 + 0.04));
-      g.add(cyl(0.09, 0.09, 0.015, M.chrome, 0, 1.95, -d / 2 + 0.12).rotateX(0.2));
+      const trayH = 0.145, encTop = 2.04, ceilH = 2.40, fz = d / 2 - 0.018;
+      // Raised white tray plinth + recessed tray floor + chrome drain
+      g.add(box(w, trayH, d, M.ceramic, 0, trayH / 2, 0));
+      g.add(box(w - 0.06, 0.012, d - 0.06, M.water, 0, trayH + 0.002, -0.005));
+      g.add(cyl(0.036, 0.036, 0.006, M.chrome, -w * 0.25, trayH + 0.009, 0, 18));
+      // Full-height grey square mosaic tile lining on all 3 alcove walls (HL back, BT right +x, ET left -x)
+      const tileH = ceilH - trayH;
+      const tileY = trayH + tileH / 2;
+      g.add(tileRect(w - 0.004, tileH, 0.008, M.mosaicGrey, 0, tileY, -d / 2 + 0.005));
+      g.add(tileRect(0.008, tileH, d + 0.03, M.mosaicGrey, w / 2 - 0.005, tileY, 0.015));  // slight 3 cm mosaic lip past frame on BT (photo 8/11)
+      g.add(tileRect(0.008, tileH, d + 0.01, M.mosaicGrey, -w / 2 + 0.005, tileY, 0.005));
+      // White aluminium-framed glass enclosure along the front (z = fz)
+      const fr = 0.036, encH = encTop - trayH, encY = trayH + encH / 2;
+      g.add(box(w, fr, 0.038, M.frame, 0, trayH + fr / 2, fz));          // bottom track
+      g.add(box(w, fr, 0.038, M.frame, 0, encTop - fr / 2, fz));         // top header rail
+      g.add(box(fr, encH, 0.038, M.frame, -w / 2 + fr / 2, encY, fz));   // left wall channel
+      g.add(box(fr, encH, 0.038, M.frame, w / 2 - fr / 2, encY, fz));    // right wall channel
+      // Bi-fold / sliding framed glass door leaf & fixed side panel
+      const midX = -w * 0.04;
+      g.add(box(0.038, encH, 0.040, M.frame, midX, encY, fz + 0.004));   // central white meeting stile
+      g.add(box(0.024, encH - 2 * fr, 0.032, M.frame, midX - 0.032, encY, fz + 0.006)); // door stile
+      const glassLeft = box((midX - (-w / 2 + fr)) - 0.03, encH - 2 * fr, 0.008, M.showerGlass, (-w / 2 + fr + midX - 0.03) / 2, encY, fz);
+      const glassRight = box((w / 2 - fr) - midX - 0.015, encH - 2 * fr, 0.008, M.showerGlass, (w / 2 - fr + midX + 0.015) / 2, encY, fz);
+      glassLeft.castShadow = glassRight.castShadow = false;
+      g.add(glassLeft, glassRight);
+      // White vertical door handle bar
+      g.add(bit(0.014, 0.22, 0.028, M.frame, midX - 0.05, 1.12, fz + 0.022));
+      // Chrome shower riser rail, bar mixer & shower head on back wall (HL)
+      g.add(cyl(0.011, 0.011, 0.92, M.chrome, 0.06, 1.56, -d / 2 + 0.055, 14));
+      g.add(cyl(0.022, 0.022, 0.24, M.chrome, 0.06, 1.12, -d / 2 + 0.065, 14).rotateZ(Math.PI / 2));
+      g.add(cyl(0.075, 0.055, 0.022, M.chrome, 0.06, 1.98, -d / 2 + 0.14, 20).rotateX(0.35));
+      return g;
+    }
+    case 'tilepanel': {
+      // Wall tile splashback panel (bath surround / basin splashback) with slim white tile trim
+      const g = placed(f, f.name ?? 'Tiled splashback');
+      const mat = f.mat === 'mosaicGrey' ? M.mosaicGrey : M.tileMiniBrick;
+      g.add(tileRect(w, f.h, d, mat, 0, f.h / 2, 0));
+      if (f.trimTop !== false) g.add(bit(w + 0.004, 0.009, d + 0.004, M.frame, 0, f.h + 0.004, 0));
+      return g;
+    }
+    case 'mirror': {
+      // Frameless polished silver bathroom wall mirror (photos 5/11 & 8/11)
+      const g = placed(f, 'Wall mirror');
+      g.add(bit(w + 0.006, f.h + 0.006, 0.003, M.chrome, 0, f.h / 2, -d / 2 + 0.0015));
+      g.add(bit(w, f.h, 0.006, M.mirrorGlass, 0, f.h / 2, -d / 2 + 0.006));
+      return g;
+    }
+    case 'wallshelf': {
+      // White painted bathroom shelf with scrolled filigree side brackets (photo 8/11)
+      const g = placed(f, 'Wall shelf');
+      g.add(box(w, 0.018, d, M.frame, 0, f.h - 0.009, 0));
+      // Decorative scrolled metal/white apron & brackets under shelf
+      g.add(bit(w - 0.04, 0.052, 0.008, M.satin, 0, f.h - 0.044, -d / 2 + 0.022));
+      for (const sx of [-1, 1]) {
+        g.add(bit(0.014, 0.065, d * 0.78, M.frame, sx * (w / 2 - 0.045), f.h - 0.05, -d * 0.11));
+      }
+      if (f.airFresh) {
+        g.add(bit(0.052, 0.052, 0.024, M.plastic, 0, f.h + 0.026, -0.01));
+        g.add(cyl(0.012, 0.012, 0.026, M.airFreshTeal, 0, f.h + 0.028, -0.01, 12).rotateX(Math.PI / 2));
+      }
+      return g;
+    }
+    case 'shaver': {
+      // UK vertical white dual-voltage shaver socket plate (photos 5/11 & 8/11)
+      const g = placed(f, 'Shaver socket');
+      g.add(bit(w, f.h, d, M.plastic, 0, f.h / 2, 0));
+      g.add(bit(0.036, 0.016, 0.003, M.dark, 0, f.h * 0.44, d / 2 + 0.001));
+      g.add(bit(0.018, 0.010, 0.004, M.plastic, 0, f.h * 0.72, d / 2 + 0.002));
+      return g;
+    }
+    case 'extractor': {
+      // Square wall-mounted bathroom extractor fan with dark louvered core (photo 5/11)
+      const g = placed(f, 'Extractor fan');
+      g.add(box(w, f.h, d, M.plastic, 0, f.h / 2, 0));
+      g.add(cyl(w * 0.34, w * 0.34, 0.008, M.dark, 0, f.h / 2, d / 2 + 0.001, 20).rotateX(Math.PI / 2));
+      for (let i = -2; i <= 2; i++) g.add(bit(w * 0.76, 0.005, 0.006, M.plastic, 0, f.h / 2 + i * 0.022, d / 2 + 0.004));
+      return g;
+    }
+    case 'towelrail': {
+      // Chrome ladder heated towel radiator (visible on right wall in photo 5/11)
+      const g = placed(f, 'Heated towel rail');
+      const h = f.h, zOff = d / 2 - 0.02;
+      for (const sx of [-1, 1]) {
+        g.add(cyl(0.015, 0.015, h, M.chrome, sx * (w / 2 - 0.015), h / 2, zOff, 14));
+        for (const by of [0.12, h - 0.12]) g.add(cyl(0.009, 0.009, d, M.chrome, sx * (w / 2 - 0.015), by, 0, 10).rotateX(Math.PI / 2));
+      }
+      const rungs = 12;
+      for (let i = 0; i < rungs; i++) {
+        const ry = 0.08 + (i / (rungs - 1)) * (h - 0.16);
+        g.add(cyl(0.0095, 0.0095, w - 0.03, M.chrome, 0, ry, zOff, 12).rotateZ(Math.PI / 2));
+      }
+      return g;
+    }
+    case 'pipeledge': {
+      // Low white boxed-in pipework plinth/ledge along BL behind bath basin & toilet (photo 5/11)
+      const g = placed(f, 'Pipework ledge');
+      g.add(box(w, f.h, d, M.wall, 0, f.h / 2, 0));
+      g.add(bit(w + 0.006, 0.014, d + 0.008, M.skirting, 0, f.h + 0.007, 0.003));
+      g.add(bit(w + 0.004, 0.095, 0.014, M.skirting, 0, 0.0475, d / 2 + 0.006));
+      return g;
+    }
+    case 'toiletbrush': {
+      // Stoneware toilet brush pot + matte black handle (photo 5/11 corner right of WC)
+      const g = placed(f, 'Toilet brush');
+      g.add(cyl(0.044, 0.040, 0.135, M.stoneware, 0, 0.0675, 0, 18));
+      g.add(cyl(0.008, 0.008, 0.25, M.dark, 0, 0.24, 0, 10));
+      return g;
+    }
+    case 'undercablight': {
+      // Invisible light anchor marker (LED diffuser bar is built onto the wall cabinet above)
+      return placed(f, 'Kitchen task light');
+    }
+    case 'domelight': {
+      // Flush round enclosed IP44 bathroom/hall ceiling light (chrome trim + frosted opal dome)
+      const g = placed(f, 'Ceiling dome light');
+      const r = w / 2;
+      g.add(cyl(r, r, 0.018, M.chrome, 0, -0.009, 0, 28));
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(r * 0.86, 24, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.bathLight);
+      dome.scale.y = 0.52;
+      dome.position.y = -0.018;
+      g.add(dome);
+      return g;
+    }
+    case 'vanitylight': {
+      // Sleek IP44 chrome & frosted-glass over-mirror bathroom vanity bar light
+      const g = placed(f, 'Bathroom vanity light');
+      g.add(bit(w * 0.42, 0.044, 0.022, M.chrome, 0, f.h / 2, -d / 2 + 0.011));
+      g.add(bit(0.016, 0.018, d * 0.6, M.chrome, -w * 0.14, f.h / 2, -d / 2 + d * 0.32));
+      g.add(bit(0.016, 0.018, d * 0.6, M.chrome, w * 0.14, f.h / 2, -d / 2 + d * 0.32));
+      // Horizontal frosted glass light tube + chrome end caps
+      g.add(cyl(0.018, 0.018, w - 0.024, M.bathLight, 0, f.h / 2, d / 2 - 0.02, 18).rotateZ(Math.PI / 2));
+      for (const sx of [-1, 1]) {
+        g.add(cyl(0.020, 0.020, 0.014, M.chrome, sx * (w / 2 - 0.007), f.h / 2, d / 2 - 0.02, 16).rotateZ(Math.PI / 2));
+      }
       return g;
     }
     case 'radiator': {
@@ -617,7 +831,7 @@ function buildFixture(f, M) {
         head.position.set(x, -0.085, z);
         head.rotation.set(t * 0.25, 0, -x * 3);
         head.add(cyl(0.026, 0.02, 0.055, M.chrome, 0, 0, 0, 16));
-        head.add(cyl(0.018, 0.018, 0.004, M.bulb, 0, -0.028, 0, 16));
+        head.add(cyl(0.018, 0.018, 0.004, M.bathLight, 0, -0.028, 0, 16));
         g.add(head);
       }
       return g;

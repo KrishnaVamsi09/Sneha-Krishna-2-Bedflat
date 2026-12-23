@@ -7,7 +7,7 @@
  * (w, d, h in metres), so items can be resized and rebuilt.
  */
 import * as THREE from 'three';
-import { Batch, clothes, decorMaterials, fillShelf, ornament, plant, pothos, rng, tableLamp, tv } from './decor.js';
+import { Batch, coatStandModel, decorMaterials, gymBenchModel, fillShelf, ornament, plant, pothos, rng, tableLamp, tv } from './decor.js';
 
 export function createFurnitureMaterials(tex = {}) {
   const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0, ...o });
@@ -132,6 +132,31 @@ export function createFurnitureMaterials(tex = {}) {
     dsBtnCir: tex.dsBtnCir ? std({ map: tex.dsBtnCir, color: 0xffffff, roughness: 0.16, metalness: 0.08, name: 'DSBtnCir' }) : std({ color: 0xe6eaf2, roughness: 0.16, name: 'DSBtnCir' }),
     dsBtnCro: tex.dsBtnCro ? std({ map: tex.dsBtnCro, color: 0xffffff, roughness: 0.16, metalness: 0.08, name: 'DSBtnCro' }) : std({ color: 0xe6eaf2, roughness: 0.16, name: 'DSBtnCro' }),
     dsBtnSqr: tex.dsBtnSqr ? std({ map: tex.dsBtnSqr, color: 0xffffff, roughness: 0.16, metalness: 0.08, name: 'DSBtnSqr' }) : std({ color: 0xe6eaf2, roughness: 0.16, name: 'DSBtnSqr' }),
+    tanDeskMat: tex.tanDeskMat
+      ? std({ map: tex.tanDeskMat, bumpMap: tex.tanDeskMatBump, bumpScale: 0.0022, color: 0xffffff, roughness: 0.66, metalness: 0.02, name: 'TanLeatherDeskMat' })
+      : std({ color: 0xb67a44, roughness: 0.68, name: 'TanLeatherDeskMat' }),
+    spaceGreyAlum: std({ color: 0x7c818a, roughness: 0.25, metalness: 0.80, name: 'SpaceGreyAluminum' }),
+    silverAlum: std({ color: 0xd0d4dc, roughness: 0.22, metalness: 0.84, name: 'BrushedAluminum' }),
+    armMatteBlack: std({ color: 0x1b1d22, roughness: 0.42, metalness: 0.35, name: 'MonitorArmBlack' }),
+    mxGraphite: tex.ps5MicroBump
+      ? std({ color: 0x202227, bumpMap: tex.ps5MicroBump, bumpScale: 0.0010, roughness: 0.72, metalness: 0.04, name: 'MXMasterGraphite' })
+      : std({ color: 0x202227, roughness: 0.72, metalness: 0.04, name: 'MXMasterGraphite' }),
+    mxPaddle: std({ color: 0x2c2f36, roughness: 0.48, metalness: 0.08, name: 'MXMasterPaddle' }),
+    mxTitanium: std({ color: 0x565b64, roughness: 0.30, metalness: 0.62, name: 'MXMasterTitanium' }),
+    mxSteel: std({ color: 0xd4d9e1, roughness: 0.16, metalness: 0.92, name: 'MXMagSpeedSteel' }),
+    mxLedGreen: new THREE.MeshStandardMaterial({ color: 0xb8ff9a, emissive: 0x6dff5e, emissiveIntensity: 2.2, roughness: 0.2, name: 'MXLedGreen' }),
+    mxLogiDecal: tex.mxLogiLogo
+      ? new THREE.MeshBasicMaterial({ map: tex.mxLogiLogo, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, name: 'MXLogiLogo' })
+      : null,
+    macScreenLeft: tex.macScreenLeft
+      ? new THREE.MeshStandardMaterial({ map: tex.macScreenLeft, emissiveMap: tex.macScreenLeft, emissive: 0xffffff, emissiveIntensity: 0.72, color: 0xffffff, roughness: 0.07, metalness: 0.04, name: 'MacScreenLeft' })
+      : new THREE.MeshStandardMaterial({ color: 0x2a4585, emissive: 0x1e3468, emissiveIntensity: 0.45, roughness: 0.08, name: 'MacScreenLeft' }),
+    macScreenRight: tex.macScreenRight
+      ? new THREE.MeshStandardMaterial({ map: tex.macScreenRight, emissiveMap: tex.macScreenRight, emissive: 0xffffff, emissiveIntensity: 0.72, color: 0xffffff, roughness: 0.07, metalness: 0.04, name: 'MacScreenRight' })
+      : new THREE.MeshStandardMaterial({ color: 0x222c46, emissive: 0x182038, emissiveIntensity: 0.45, roughness: 0.08, name: 'MacScreenRight' }),
+    macAppleDecal: tex.macAppleLogo
+      ? new THREE.MeshBasicMaterial({ map: tex.macAppleLogo, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, name: 'MacAppleLogo' })
+      : null,
     ...decorMaterials(),
   };
 }
@@ -278,24 +303,14 @@ function shoeCabinet(g, F, w, d, h, o = {}, id = '') {
   }
 }
 
+function gymBench(g, F, w, d, h, o = {}) {
+  // foldable adjustable gym bench; o.open === false folds it upright at the backrest end (js/decor.js)
+  gymBenchModel(g, F, w, d, h, o);
+}
+
 function coatStand(g, F, w, d, h, o = {}) {
-  const bh = 0.33, r = Math.min(w, d) / 2;
-  g.add(cyl(r * 0.88, r * 0.75, bh, F.black, 0, bh / 2, 0, 28));
-  g.add(cyl(0.013, 0.013, h - bh + 0.1, F.black, 0, bh - 0.1 + (h - bh + 0.1) / 2, 0, 10));
-  const hook = (y, a, len) => {
-    const k = new THREE.Group();
-    k.position.y = y;
-    k.rotation.y = a;
-    k.add(cyl(0.007, 0.007, len, F.black, len / 2, 0, 0, 8).rotateZ(Math.PI / 2));
-    const curl = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.007, 6, 12, Math.PI), F.black);
-    curl.position.set(len, 0.025, 0);
-    curl.rotation.z = -Math.PI / 2;
-    curl.castShadow = true;
-    k.add(curl);
-    g.add(k);
-  };
-  for (const [y, n, off] of [[h - 0.05, 4, 0], [h - 0.33, 3, 0.5], [h - 0.6, 2, 1.2]]) for (let i = 0; i < n; i++) hook(y, off + (i * 2 * Math.PI) / n, 0.06);
-  if (o.clothes) { const B = new Batch(); clothes(B, F, h); B.into(g, true); }
+  // black metal coat stand with a camel overcoat, a navy puffer and a denim jacket (js/decor.js)
+  coatStandModel(g, F, w, d, h, o);
 }
 
 function sofaChaise(g, F, w, d, h, o = {}) {
@@ -489,7 +504,7 @@ function nestTables(g, F, w, d, h, o = {}) {
   const bw = Math.min(0.9, w * 0.82), sw = bw * 0.78;
   table(g, F, bw, d, h, -w / 2 + bw / 2, 0, true);
   table(g, F, sw, d * 0.88, h * 0.9, w / 2 - sw / 2, 0, false);
-  if (o.decor) { // tray with a candle and a small vase; books on the lower shelf
+  if (o.decor) { // tray with a decorative bowl and a small vase; books on the lower shelf
     const B = new Batch(), cx = -w / 2 + bw / 2;
     g.add(box(0.34, 0.015, 0.2, F.wood, cx - 0.12, h + 0.0075, 0, false));
     ornament(B, F, () => 0.85, cx - 0.2, h + 0.015, 0, 0.12, 'small');
@@ -553,7 +568,7 @@ function nightstand(g, F, w, d, h, o = {}, id = '') {
   if (o.decor || o.lamp) {
     const B = new Batch();
     if (o.lamp) tableLamp(B, F, -w * 0.12, h, -0.03);
-    if (o.decor) ornament(B, F, () => 0.85, o.lamp ? w * 0.28 : 0, h, 0.02, 0.1, 'small'); // candle
+    if (o.decor) ornament(B, F, () => 0.85, o.lamp ? w * 0.28 : 0, h, 0.02, 0.1, 'small'); // decorative bowl
     B.into(g, true);
     if (o.decor) g.add(box(0.2, 0.03, 0.15, F.books[3], 0, 0.169 + 0.015, 0, false));
   }
@@ -831,6 +846,10 @@ function barlastLamp(g, F, w, d, h) {
   for (const a of [0.4, Math.PI + 0.4]) {
     g.add(bit(0.005, 0.005, 0.005, F.black, Math.cos(a) * rBot, shadeBotY + 0.02, Math.sin(a) * rBot));
   }
+  const glow = new THREE.Object3D();
+  glow.position.set(0, shadeBotY + shadeH * 0.45, 0);
+  glow.userData.glow = { power: 0.9, color: 0xffc07a, range: 3.4 };
+  g.add(glow);
   // Warm LED bulb inside the shade
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.032, 14, 12), F.lampBulb);
   bulb.position.y = shadeBotY + 0.11;
@@ -2453,6 +2472,444 @@ function standingDesk(g, F, w, d, h) {
   for (let b = 0; b < 4; b++) {
     g.add(bit(0.007, 0.007, 0.002, F.metal, ctrlX + 0.004 + b * 0.014, h - topT - 0.018, zFront + 0.004));
   }
+
+  // ---- Bedroom 2 Realistic Workstation Setup ----
+  const deskTopY = h + 0.002;
+  if (w >= 1.0 && d >= 0.5) {
+    // 1) Warm Saddle-Tan Leather Keyboard & Mouse Mat covering ~75% of the desktop (104 x 52 cm = 75.1%)
+    const matW = w * 0.867, matD = d * 0.867, matT = 0.0034, mr = 0.018;
+    const matZ = 0.02;
+    const ms = new THREE.Shape();
+    ms.moveTo(-matW / 2 + mr, -matD / 2);
+    ms.lineTo(matW / 2 - mr, -matD / 2);
+    ms.quadraticCurveTo(matW / 2, -matD / 2, matW / 2, -matD / 2 + mr);
+    ms.lineTo(matW / 2, matD / 2 - mr);
+    ms.quadraticCurveTo(matW / 2, matD / 2, matW / 2 - mr, matD / 2);
+    ms.lineTo(-matW / 2 + mr, matD / 2);
+    ms.quadraticCurveTo(-matW / 2, matD / 2, -matW / 2, matD / 2 - mr);
+    ms.lineTo(-matW / 2, -matD / 2 + mr);
+    ms.quadraticCurveTo(-matW / 2, -matD / 2, -matW / 2 + mr, -matD / 2);
+    const matGeo = new THREE.ExtrudeGeometry(ms, { depth: matT, bevelEnabled: true, bevelThickness: 0.0008, bevelSize: 0.0008, bevelSegments: 2, curveSegments: 8 });
+    matGeo.rotateX(Math.PI / 2);
+    const muv = matGeo.attributes.uv, mp = matGeo.attributes.position;
+    for (let i = 0; i < muv.count; i++) muv.setXY(i, (mp.getX(i) + matW / 2) / matW, 1 - (mp.getZ(i) + matD / 2) / matD);
+    const matMesh = new THREE.Mesh(matGeo, F.tanDeskMat);
+    matMesh.position.set(0, deskTopY + matT + 0.0008, matZ);
+    matMesh.receiveShadow = true;
+    g.add(matMesh);
+    const matTopY = deskTopY + matT + 0.0016;
+
+    // 2) Dual Articulating Gas-Spring Monitor Arm + Two 27" 4K Displays with macOS Home Screens
+    const hubPos = dualMonitorsWithArm(g, F, w, d, deskTopY, topT);
+
+    // 3) MacBook Pro 16" (M1 Max, Space Grey) centered on the tan leather mat + single USB-C cable to monitors
+    const usbPortWorld = macbookPro16(g, F, 0, matTopY, 0.075, 0);
+
+    // Single braided Space-Grey/Black Thunderbolt 4 USB-C cable linking MacBook Pro -> dual monitor arm hub
+    const cablePts = [
+      usbPortWorld.clone(),
+      usbPortWorld.clone().add(new THREE.Vector3(-0.042, -0.002, -0.012)),
+      new THREE.Vector3(-0.26, matTopY + 0.0028, -0.065),
+      new THREE.Vector3(-0.22, matTopY + 0.0028, -0.215),
+      new THREE.Vector3(-0.10, deskTopY + 0.0035, -0.258),
+      hubPos.clone(),
+    ];
+    const usbCable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 36, 0.0026, 8, false), F.ps5TrimBlack);
+    usbCable.castShadow = true;
+    g.add(usbCable);
+
+    // 4) Studio-grade Logitech MX Master 3S Mouse (Graphite) to the right of the centered MacBook Pro
+    mxMaster3S(g, F, 0.315, matTopY, 0.115, -0.08);
+  }
+}
+
+/** Realistic dual gas-spring monitor arm clamped to desk rear + two 27" 4K monitors with macOS desktops. */
+function dualMonitorsWithArm(parent, F, deskW, deskD, deskTopY, topT) {
+  const grp = new THREE.Group();
+  parent.add(grp);
+
+  const zBack = -deskD / 2;
+  const poleZ = zBack + 0.032;
+  const monCy = deskTopY + 0.445; // bottom bezel at +27 cm above desk (clean gap above open 16" MacBook Pro)
+
+  // Heavy-duty steel C-clamp bolted tightly around the rear edge of the oak desktop
+  grp.add(box(0.11, 0.012, 0.095, F.armMatteBlack, 0, deskTopY + 0.006, poleZ + 0.005));
+  grp.add(box(0.105, topT + 0.072, 0.014, F.armMatteBlack, 0, deskTopY - (topT + 0.056) / 2, zBack - 0.008));
+  grp.add(box(0.095, 0.012, 0.085, F.armMatteBlack, 0, deskTopY - topT - 0.058, poleZ));
+  grp.add(cyl(0.006, 0.006, 0.060, F.silverAlum, 0, deskTopY - topT - 0.032, poleZ + 0.01, 12));
+  grp.add(cyl(0.022, 0.022, 0.010, F.armMatteBlack, 0, deskTopY - topT - 0.068, poleZ + 0.01, 14));
+
+  // Central machined vertical mounting column + dual collar hubs + rear USB-C/DisplayPort dock hub
+  const poleH = 0.27;
+  grp.add(cyl(0.0185, 0.0185, poleH, F.armMatteBlack, 0, deskTopY + 0.012 + poleH / 2, poleZ, 22));
+  grp.add(cyl(0.0205, 0.0205, 0.012, F.silverAlum, 0, deskTopY + 0.012 + poleH + 0.004, poleZ, 22));
+  // Compact single-cable USB-C hub strapped cleanly behind the pole base
+  const hubY = deskTopY + 0.045;
+  grp.add(box(0.068, 0.022, 0.030, F.spaceGreyAlum, 0, hubY, poleZ + 0.026));
+
+  // Two 27" 16:9 4K Monitors (59.77 x 33.62 cm active display, 60.8 x 35.0 cm outer aluminum chassis)
+  const diag = 27 * 0.0254;
+  const scrW = diag * 0.8716;
+  const scrH = diag * 0.4903;
+  const bz = 0.0055, chin = 0.010;
+  const monW = scrW + bz * 2;
+  const monH = scrH + bz + chin;
+  const monAngle = 0.13; // subtle 7.5° cockpit wrap inward
+  const monZ = -0.175;
+  const monOffsetX = (monW / 2) * Math.cos(monAngle) + 0.003;
+
+  for (const s of [-1, 1]) {
+    const mx = s * monOffsetX;
+    const yaw = -s * monAngle;
+
+    // Collar ring on central pole
+    const collarY = deskTopY + 0.145 + (s > 0 ? 0.044 : 0);
+    grp.add(cyl(0.026, 0.026, 0.038, F.armMatteBlack, 0, collarY, poleZ, 20));
+    grp.add(cyl(0.0275, 0.0275, 0.005, F.silverAlum, 0, collarY + 0.018, poleZ, 20));
+
+    // Articulating lower aluminum arm: pole -> elbow joint behind monitor
+    const pPole = new THREE.Vector3(s * 0.022, collarY, poleZ);
+    const pElbow = new THREE.Vector3(s * 0.255, collarY + 0.065, zBack + 0.015);
+    const pWrist = new THREE.Vector3(mx - Math.sin(yaw) * 0.042, monCy, monZ - Math.cos(yaw) * 0.042);
+
+    const addArmLink = (a, b, r, mat) => {
+      const dir = b.clone().sub(a);
+      const len = dir.length();
+      const mid = a.clone().addScaledVector(dir, 0.5);
+      const link = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.12, len, 14), mat);
+      link.position.copy(mid);
+      link.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      link.castShadow = link.receiveShadow = true;
+      grp.add(link);
+    };
+
+    // Lower arm + brushed silver side accent + machined elbow joint
+    addArmLink(pPole, pElbow, 0.015, F.armMatteBlack);
+    grp.add(cyl(0.020, 0.020, 0.046, F.armMatteBlack, pElbow.x, pElbow.y, pElbow.z, 18));
+    grp.add(cyl(0.015, 0.015, 0.050, F.silverAlum, pElbow.x, pElbow.y, pElbow.z, 18));
+    // Upper gas-spring arm (slightly thicker contoured hydraulic cylinder) + VESA wrist swivel joint
+    addArmLink(pElbow, pWrist, 0.0165, F.armMatteBlack);
+    grp.add(cyl(0.017, 0.017, 0.038, F.silverAlum, pWrist.x, pWrist.y, pWrist.z, 16));
+
+    // Sleek black display cable tucked cleanly along the monitor arm from hub -> monitor rear
+    const armCable = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(s * 0.018, hubY, poleZ + 0.022),
+      new THREE.Vector3(s * 0.032, collarY - 0.016, poleZ + 0.010),
+      pElbow.clone().add(new THREE.Vector3(0, -0.022, 0.012)),
+      pWrist.clone().add(new THREE.Vector3(0, -0.045, 0.008)),
+    ]);
+    grp.add(new THREE.Mesh(new THREE.TubeGeometry(armCable, 24, 0.0026, 8, false), F.black));
+
+    // 27" Monitor Assembly (local +z faces user)
+    const m = new THREE.Group();
+    m.position.set(mx, monCy, monZ);
+    m.rotation.y = yaw;
+    grp.add(m);
+
+    // Steel VESA 100x100 bracket plate + 4 machined corner screws bolted to monitor rear
+    m.add(box(0.115, 0.115, 0.007, F.armMatteBlack, 0, 0, -0.029));
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      m.add(cyl(0.004, 0.004, 0.006, F.silverAlum, sx * 0.048, sy * 0.048, -0.033, 10).rotateX(Math.PI / 2));
+    }
+
+    // Tapered anodized aluminum rear enclosure + slim dark chassis rim
+    m.add(box(monW * 0.86, monH * 0.78, 0.016, F.spaceGreyAlum, 0, 0, -0.017));
+    m.add(box(monW + 0.003, monH + 0.003, 0.011, F.silverAlum, 0, 0, -0.006));
+    m.add(box(monW, monH, 0.012, F.tvChassis, 0, 0, -0.005));
+
+    // Ultra-thin edge-to-edge black glass bezel + subtle brushed silver chin accent
+    const scrCy = (chin - bz) / 2;
+    m.add(bit(monW, bz, 0.002, F.black, 0, monH / 2 - bz / 2, 0.0018));
+    m.add(bit(monW, chin, 0.0024, F.black, 0, -monH / 2 + chin / 2, 0.0018));
+    m.add(bit(bz, scrH, 0.002, F.black, -monW / 2 + bz / 2, scrCy, 0.0018));
+    m.add(bit(bz, scrH, 0.002, F.black, monW / 2 - bz / 2, scrCy, 0.0018));
+    m.add(bit(monW, 0.0022, 0.003, F.silverAlum, 0, -monH / 2 + 0.001, 0.0022));
+
+    // Crisp luminous macOS desktop screen plane (left primary / right extended)
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(scrW, scrH), s < 0 ? F.macScreenLeft : F.macScreenRight);
+    screen.position.set(0, scrCy, 0.0025);
+    m.add(screen);
+  }
+
+  return new THREE.Vector3(-0.032, hubY, poleZ + 0.028);
+}
+
+/** Realistic MacBook Pro 16" (M1 Max, Space Grey, 35.6 x 24.8 x 1.68 cm); returns world-local USB-C plug pos. */
+function macbookPro16(parent, F, cx, baseY, cz, yaw = 0) {
+  const mb = new THREE.Group();
+  mb.position.set(cx, baseY, cz);
+  mb.rotation.y = yaw;
+  parent.add(mb);
+
+  const W = 0.356, D = 0.248, footH = 0.0018, baseH = 0.0112, lidT = 0.0048;
+
+  // 4 circular low-profile black rubber feet flush on the tan leather desk mat
+  for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    mb.add(cyl(0.011, 0.011, footH, F.ps5TrimBlack, sx * (W / 2 - 0.026), footH / 2, sz * (D / 2 - 0.024), 14));
+  }
+
+  // Sculpted Space Grey CNC aluminum unibody lower chassis (rounded corners)
+  const rr = 0.014;
+  const bs = new THREE.Shape();
+  bs.moveTo(-W / 2 + rr, -D / 2); bs.lineTo(W / 2 - rr, -D / 2);
+  bs.quadraticCurveTo(W / 2, -D / 2, W / 2, -D / 2 + rr);
+  bs.lineTo(W / 2, D / 2 - rr); bs.quadraticCurveTo(W / 2, D / 2, W / 2 - rr, D / 2);
+  bs.lineTo(-W / 2 + rr, D / 2); bs.quadraticCurveTo(-W / 2, D / 2, -W / 2, D / 2 - rr);
+  bs.lineTo(-W / 2, -D / 2 + rr); bs.quadraticCurveTo(-W / 2, -D / 2, -W / 2 + rr, -D / 2);
+  const baseGeo = new THREE.ExtrudeGeometry(bs, { depth: baseH - 0.002, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 8 });
+  baseGeo.rotateX(Math.PI / 2);
+  const baseMesh = new THREE.Mesh(baseGeo, F.spaceGreyAlum);
+  baseMesh.position.y = footH + baseH - 0.001;
+  baseMesh.castShadow = baseMesh.receiveShadow = true;
+  mb.add(baseMesh);
+
+  const deckY = footH + baseH + 0.0002;
+
+  // Iconic all-black anodized keyboard well + scissor-switch key grid (6 rows)
+  const kw = 0.278, kd = 0.112, kz = -0.044;
+  mb.add(bit(kw, 0.0012, kd, F.ps5CoreBlack, 0, deckY + 0.0004, kz));
+  const cols = 14, rows = 6;
+  const cellW = (kw - 0.012) / cols, cellD = (kd - 0.010) / rows;
+  for (let r = 0; r < rows; r++) {
+    for (let k = 0; k < cols; k++) {
+      if (r === rows - 1 && k >= 4 && k <= 9) {
+        if (k === 4) mb.add(bit(cellW * 5.85, 0.0018, cellD * 0.80, F.ps5TrimBlack, -kw / 2 + 0.006 + cellW * 6.95, deckY + 0.0012, kz - kd / 2 + 0.005 + (r + 0.5) * cellD));
+        continue;
+      }
+      mb.add(bit(cellW * 0.86, 0.0018, cellD * 0.80, F.ps5TrimBlack, -kw / 2 + 0.006 + (k + 0.5) * cellW, deckY + 0.0012, kz - kd / 2 + 0.005 + (r + 0.5) * cellD));
+    }
+  }
+  // Left & right perforated 6-speaker grille bands flanking the keyboard
+  for (const s of [-1, 1]) {
+    mb.add(bit(0.024, 0.0008, kd * 0.96, F.graphiteDark, s * (kw / 2 + 0.018), deckY + 0.0003, kz));
+  }
+  // Large precision Force Touch glass trackpad (16.0 x 10.0 cm) + front thumb scoop
+  mb.add(bit(0.160, 0.0008, 0.098, F.graphite, 0, deckY + 0.0003, 0.068));
+  mb.add(bit(0.072, 0.0028, 0.004, F.graphiteDark, 0, deckY - 0.0012, D / 2 - 0.001));
+
+  // Side ports: MagSafe 3 + 2x Thunderbolt 4 USB-C on left; HDMI + USB-C + SDXC on right
+  mb.add(bit(0.003, 0.0036, 0.015, F.ps5CoreBlack, -W / 2 - 0.0005, footH + baseH * 0.52, -0.088));
+  mb.add(bit(0.003, 0.0032, 0.009, F.ps5CoreBlack, -W / 2 - 0.0005, footH + baseH * 0.52, -0.062));
+  mb.add(bit(0.003, 0.0032, 0.009, F.ps5CoreBlack, -W / 2 - 0.0005, footH + baseH * 0.52, -0.044));
+  mb.add(bit(0.003, 0.0040, 0.016, F.ps5CoreBlack, W / 2 + 0.0005, footH + baseH * 0.52, -0.078));
+  mb.add(bit(0.003, 0.0032, 0.009, F.ps5CoreBlack, W / 2 + 0.0005, footH + baseH * 0.52, -0.054));
+  mb.add(bit(0.003, 0.0026, 0.022, F.ps5CoreBlack, W / 2 + 0.0005, footH + baseH * 0.52, -0.028));
+
+  // Machined aluminum Thunderbolt 4 USB-C connector plug inserted into rear-left USB-C port!
+  const plugZ = -0.062, plugY = footH + baseH * 0.52;
+  mb.add(bit(0.018, 0.0062, 0.011, F.silverAlum, -W / 2 - 0.009, plugY, plugZ));
+  mb.add(bit(0.011, 0.0052, 0.007, F.ps5TrimBlack, -W / 2 - 0.022, plugY, plugZ));
+
+  // Rear black hinge clutch + Open 16.2" Liquid Retina XDR Display Lid (108° ergonomic open angle)
+  mb.add(box(W * 0.72, 0.0085, 0.011, F.ps5CoreBlack, 0, deckY + 0.0025, -D / 2 + 0.006));
+  const lidPivot = new THREE.Group();
+  lidPivot.position.set(0, deckY + 0.003, -D / 2 + 0.005);
+  lidPivot.rotation.x = -0.28; // leans back 16° from vertical (106° open)
+  mb.add(lidPivot);
+
+  const lidH = D - 0.004;
+  const lidMesh = box(W, lidH, lidT, F.spaceGreyAlum, 0, lidH / 2, 0);
+  lidPivot.add(lidMesh);
+  // Glossy black display glass border + iconic centered camera Notch + glowing macOS XDR screen
+  lidPivot.add(bit(W - 0.004, lidH - 0.004, 0.0012, F.black, 0, lidH / 2, lidT / 2 + 0.0005));
+  const scrW = W - 0.014, scrH = lidH - 0.022;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(scrW, scrH), F.macScreenLeft);
+  scr.position.set(0, lidH / 2 + 0.003, lidT / 2 + 0.0015);
+  lidPivot.add(scr);
+  // Iconic MacBook Pro top camera notch
+  lidPivot.add(bit(0.032, 0.0075, 0.0012, F.black, 0, lidH / 2 + 0.003 + scrH / 2 - 0.0035, lidT / 2 + 0.002));
+  // Mirror-dark Apple emblem on the Space Grey aluminum lid back
+  if (F.macAppleDecal) {
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.044, 0.044), F.macAppleDecal);
+    logo.rotation.y = Math.PI;
+    logo.position.set(0, lidH / 2, -lidT / 2 - 0.0008);
+    lidPivot.add(logo);
+  }
+
+  // Return local-to-desk position of the USB-C plug tail so the braided cable connects seamlessly
+  const localTail = new THREE.Vector3(-W / 2 - 0.027, plugY, plugZ);
+  localTail.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+  localTail.add(new THREE.Vector3(cx, baseY, cz));
+  return localTail;
+}
+
+/** Machined knurled stainless-steel wheel (for MX Master 3S MagSpeed & horizontal thumb wheels). */
+function knurledWheel(r, width, teeth, matSteel, matDark) {
+  const w = new THREE.Group();
+  // Core brushed steel drum + dark machined center ring groove
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.94, r * 0.94, width, 24), matSteel);
+  core.rotation.z = Math.PI / 2;
+  core.castShadow = true;
+  w.add(core);
+  const groove = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.96, r * 0.96, width * 0.14, 24), matDark);
+  groove.rotation.z = Math.PI / 2;
+  w.add(groove);
+  // Crisp radial machined knurl teeth around the circumference
+  const toothGeo = new THREE.BoxGeometry(width * 0.92, r * 0.14, (2 * Math.PI * r) / (teeth * 2.1));
+  for (let i = 0; i < teeth; i++) {
+    const a = (i / teeth) * Math.PI * 2;
+    const t = new THREE.Mesh(toothGeo, matSteel);
+    t.position.set(0, Math.cos(a) * r * 0.94, Math.sin(a) * r * 0.94);
+    t.rotation.x = a;
+    w.add(t);
+  }
+  return w;
+}
+
+/** Studio-grade sculpted Logitech MX Master 3S wireless mouse (Graphite, 12.5 x 8.4 x 5.1 cm, facing -z).
+ *  Matches Krystian Porabik's MX Master 3S reference render:
+ *   - two-tone satin titanium-gunmetal lower skirt/chin & sculpted thumb-wheel brow alcove
+ *   - matte charcoal rubberized ergonomic palm hump + sculpted concave wavy-rippled thumb cradle
+ *   - cantilevered split left/right click paddles with recessed scroll slot + subtle "logi" logo
+ *   - machined knurled stainless-steel MagSpeed scroll wheel & horizontal thumb wheel + glowing green LED. */
+function mxMaster3S(parent, F, cx, baseY, cz, yaw = 0) {
+  const ms = new THREE.Group();
+  ms.position.set(cx, baseY, cz);
+  ms.rotation.y = yaw;
+  parent.add(ms);
+
+  const L = 0.125;
+
+  // 1) Continuous matte-charcoal rubberized upper palm hump + concave wavy-rippled thumb saddle
+  //    u in [-1, 1] (-1 = outer left thumb wing edge, +1 = right pinky edge)
+  //    v in [-1, 1] (-1 = front nose at -z, +1 = rear palm heel at +z)
+  const evalRubberShell = (u, v, isTop) => {
+    const front = (1 - v) * 0.5; // 1 = front (-z), 0 = rear (+z)
+    const rear = 1 - front;
+    // Asymmetric MX Master 3S planform: wide flared thumb wing on the left (-u) around mid/rear,
+    // tapered rounded nose at front (-z), smooth ergonomic heel at rear (+z)
+    const thumbFlare = u < 0 ? Math.pow(Math.max(0, Math.sin(Math.pow(rear, 0.85) * Math.PI * 0.95)), 1.35) * 0.0175 : 0;
+    const halfRight = 0.033 * Math.sin(Math.pow(front, 0.76) * Math.PI * 0.92 + 0.14);
+    const halfLeft = 0.032 * Math.sin(Math.pow(front, 0.80) * Math.PI * 0.92 + 0.12) + thumbFlare;
+    const x = u < 0 ? u * Math.max(0.012, halfLeft) : u * Math.max(0.012, halfRight);
+    const z = v * (L / 2);
+    if (!isTop) return [x * 0.94, 0.0022, z * 0.95];
+
+    // Iconic tall spine peaking around u = -0.18, v = +0.08 (5.1 cm tall), sloping down right & rear
+    const spineZ = Math.sin(Math.pow(front, 0.72) * Math.PI);
+    const archH = 0.0495 * Math.pow(Math.max(0, spineZ), 0.78);
+    // Cross-section across u: steeply carved concave thumb hollow on left (u < -0.25), smooth rounded right side
+    let profX;
+    if (u >= -0.22) {
+      const tR = (u + 0.22) / 1.22; // 0 at ridge -> 1 at right pinky edge
+      profX = Math.pow(Math.max(0.02, 1 - Math.pow(tR, 2.05)), 0.56);
+    } else {
+      const tL = (-0.22 - u) / 0.78; // 0 at ridge -> 1 at outer left thumb wing tip
+      // Steep concave ergonomic scoop plunging down into flat-ish flared thumb platform!
+      const scoop = Math.pow(Math.max(0, 1 - tL), 2.15);
+      const wingLip = 0.095 * Math.sin(Math.pow(rear, 0.85) * Math.PI);
+      profX = Math.max(wingLip, scoop);
+    }
+    let y = 0.0038 + archH * profX;
+
+    // Sculpted flowing horizontal-diagonal wave ripples directly in the concave thumb rubber cradle!
+    if (u < -0.28) {
+      const maskU = Math.sin(Math.min(1, (-0.28 - u) / 0.68) * Math.PI);
+      const maskV = Math.sin(Math.max(0, Math.min(1, (v + 0.45) / 1.25)) * Math.PI);
+      const wave = Math.sin((z * 430) + (x * 260)) * 0.0011 * maskU * maskV;
+      y += wave;
+    }
+    return [x, y, z];
+  };
+  ms.add(curvedShell(36, 36, (u, v) => evalRubberShell(u, v, true), (u, v) => evalRubberShell(u, v, false), F.mxGraphite));
+
+  // 2) Two-Tone Satin Titanium-Gunmetal Lower Chassis Skirt, Front Chin & Thumb-Wheel Brow Alcove!
+  //    (The unmistakable metallic chassis frame seen wrapping the front/side in Krystian's render)
+  const evalSkirt = (u, v, isTop) => {
+    const front = (1 - v) * 0.5;
+    const rear = 1 - front;
+    const thumbFlare = u < 0 ? Math.pow(Math.max(0, Math.sin(Math.pow(rear, 0.85) * Math.PI * 0.95)), 1.35) * 0.0185 : 0;
+    const halfRight = 0.0338 * Math.sin(Math.pow(front, 0.76) * Math.PI * 0.92 + 0.14);
+    const halfLeft = 0.0328 * Math.sin(Math.pow(front, 0.80) * Math.PI * 0.92 + 0.12) + thumbFlare;
+    const x = u < 0 ? u * Math.max(0.012, halfLeft) : u * Math.max(0.012, halfRight);
+    const z = v * (L / 2) * 1.008;
+    // Lower skirt band rising higher along the front-left side up into the thumb-wheel brow!
+    const browLift = (u < -0.15 && v < 0.25 && v > -0.65)
+      ? Math.sin(((v + 0.65) / 0.90) * Math.PI) * Math.min(1, (-0.15 - u) / 0.45) * 0.024
+      : 0;
+    const hTop = 0.0075 + 0.0065 * front + browLift;
+    return [x, isTop ? hTop : 0.0006, z];
+  };
+  ms.add(curvedShell(28, 28, (u, v) => evalSkirt(u, v, true), (u, v) => evalSkirt(u, v, false), F.mxTitanium));
+
+  // Recessed satin-titanium thumb-wheel brow bay + overhanging dark brow hood + glowing green LED strip
+  const alcove = superBox(0.014, 0.014, 0.036, F.mxTitanium, 3.0, 2.4, 14, 8);
+  alcove.position.set(-0.023, 0.0355, -0.002);
+  alcove.rotation.z = 0.25;
+  ms.add(alcove);
+  // Subtle overhanging matte dark brow lip curving smoothly over the titanium alcove
+  const brow = superBox(0.013, 0.006, 0.038, F.mxGraphite, 3.2, 2.2, 14, 6);
+  brow.position.set(-0.021, 0.0435, -0.002);
+  brow.rotation.set(0.14, 0.06, 0.26);
+  ms.add(brow);
+
+  // 3) Cantilevered Split Left & Right Matte Click Paddles (clean crisp geometry sloping to front tip!)
+  const makePaddle = (side) => {
+    // side: -1 = left click (wider, sweeps back past wheel), +1 = right click
+    const pEval = (u, v, isTop) => {
+      const tX = (u + 1) * 0.5; // 0 = inner seam, 1 = outer edge
+      const tZ = (v + 1) * 0.5; // 0 = front tip (-z = -0.062), 1 = rear join (z = -0.004)
+      const xInner = side > 0 ? 0.0012 : -0.0012;
+      // Carve clean straight rectangular notch around MagSpeed wheel (z in [-0.044, -0.014])
+      const inSlot = tZ > 0.24 && tZ < 0.78 ? 0.0062 : 0;
+      const x0 = xInner + side * inSlot;
+      const maxW = side < 0 ? (0.021 + 0.007 * tZ) : (0.025 + 0.006 * tZ);
+      const x = x0 + side * tX * (maxW - inSlot);
+      const z = -0.0615 + tZ * 0.058;
+      // Smooth ergonomic slope from low beveled nose (1.5 cm) up to tall mid-ridge (4.5 cm)
+      const slopeY = 0.0145 + Math.pow(tZ, 0.86) * 0.0295 - (side > 0 ? tX * 0.0075 : tX * 0.0015);
+      return [x, slopeY + (isTop ? 0.0028 : 0), z];
+    };
+    return curvedShell(12, 16, (u, v) => pEval(u, v, true), (u, v) => pEval(u, v, false), F.mxPaddle);
+  };
+  ms.add(makePaddle(-1));
+  ms.add(makePaddle(1));
+
+  // Crisp subtle "logi" emblem on the rear-left click paddle (matching reference render)
+  if (F.mxLogiDecal) {
+    const logi = new THREE.Mesh(new THREE.PlaneGeometry(0.013, 0.0065), F.mxLogiDecal);
+    logi.rotation.set(-Math.PI / 2 + 0.34, 0, Math.PI);
+    logi.position.set(-0.014, 0.0425, -0.013);
+    ms.add(logi);
+  }
+
+  // Dark recessed center scroll well + angled Mode-Shift button directly behind the MagSpeed wheel
+  ms.add(bit(0.0115, 0.009, 0.032, F.ps5CoreBlack, 0, 0.0265, -0.029));
+  const modeBtn = bit(0.0052, 0.0038, 0.011, F.ps5CoreBlack, 0, 0.0432, -0.005);
+  modeBtn.rotation.x = 0.25;
+  ms.add(modeBtn);
+
+  // 4) Machined Knurled Stainless-Steel MagSpeed Scroll Wheel (top center)
+  const magWheel = knurledWheel(0.0115, 0.0078, 24, F.mxSteel, F.ps5CoreBlack);
+  magWheel.position.set(0, 0.0325, -0.030);
+  ms.add(magWheel);
+
+  // 5) Machined Knurled Stainless-Steel Horizontal Thumb Wheel (inside left titanium brow alcove)
+  const thumbWheel = knurledWheel(0.0064, 0.0175, 20, F.mxSteel, F.ps5CoreBlack);
+  thumbWheel.rotation.set(0, Math.PI / 2, 0.18);
+  thumbWheel.position.set(-0.0255, 0.0355, -0.006);
+  ms.add(thumbWheel);
+
+  // Elongated soft-green glowing battery status LED tucked right behind the thumb wheel inside the alcove
+  const led = bit(0.0022, 0.0018, 0.0055, F.mxLedGreen, -0.0272, 0.0372, 0.008);
+  led.rotation.x = -0.22;
+  ms.add(led);
+
+  // Two curved matte-black Forward / Back thumb buttons directly underneath the thumb wheel
+  for (const bz of [-0.011, 0.004]) {
+    const tb = superBox(0.0042, 0.0038, 0.0115, F.ps5CoreBlack, 2.8, 2.2, 10, 6);
+    tb.position.set(-0.0285, 0.0268, bz);
+    tb.rotation.z = 0.35;
+    ms.add(tb);
+  }
+
+  // Subtle thumb gesture button dash on the outer flared thumb-rest platform
+  ms.add(bit(0.0018, 0.0012, 0.0065, F.ps5CoreBlack, -0.039, 0.0085, 0.006));
+
+  // Recessed front USB-C charging port under the nose split with bright silver oval rim
+  ms.add(bit(0.0115, 0.0062, 0.005, F.ps5CoreBlack, 0, 0.0085, -L / 2 + 0.002));
+  ms.add(bit(0.0088, 0.0036, 0.003, F.mxSteel, 0, 0.0085, -L / 2 + 0.0006));
+  ms.add(bit(0.0065, 0.0018, 0.003, F.ps5CoreBlack, 0, 0.0085, -L / 2 + 0.0002));
 }
 
 function storklintaSixDrawer(g, F, w, d, h) {
@@ -2505,6 +2962,7 @@ const BUILDERS = {
   'bookcase-glass': bookcaseGlass,
   'shoe-cabinet': shoeCabinet,
   'coat-stand': coatStand,
+  'gym-bench': gymBench,
   'sofa-chaise': sofaChaise,
   'rug-stripe': rugStripe,
   'rug-round': rugRound,

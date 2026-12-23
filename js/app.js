@@ -11,6 +11,7 @@ import { buildFlat, createMaterials, disposeFlat, setDoorOpenness } from './flat
 import { makeTextures } from './textures.js';
 import { createArranger } from './arrange.js';
 import { createWalker } from './walk.js';
+import { createStyler } from './styler.js';
 
 const $ = (s) => document.querySelector(s);
 const host = $('#viewport');
@@ -64,7 +65,8 @@ sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.02;
 scene.add(sun);
-scene.add(new THREE.HemisphereLight(0xffffff, 0xcdc4b6, 0.55));
+const hemi = new THREE.HemisphereLight(0xffffff, 0xcdc4b6, 0.55);
+scene.add(hemi);
 
 const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.ShadowMaterial({ opacity: 0.13 }));
 ground.rotation.x = -Math.PI / 2;
@@ -96,6 +98,14 @@ const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 function flyTo(pos, target, ms = 900) {
   fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: pos, t1: target, start: performance.now(), ms };
 }
+function setActiveRoom(id) {
+  document.querySelectorAll('#roomBar [data-room-jump]').forEach((b) => {
+    const on = b.dataset.roomJump === id;
+    b.classList.toggle('active', on);
+    if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  });
+}
+
 function setView(name, instant = false) {
   if (name === 'walk') {
     walker.enter();
@@ -106,11 +116,24 @@ function setView(name, instant = false) {
   const pos = v.target.clone().add(v.dir.normalize().multiplyScalar(v.dist));
   if (instant) { camera.position.copy(pos); controls.target.copy(v.target); controls.update(); } else flyTo(pos, v.target);
   document.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === name));
+  setActiveRoom(name === 'home' ? 'home' : null);
 }
 controls.addEventListener('start', () => {
   fly = null;
   document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+  setActiveRoom(null);
 });
+
+// Hand-tuned best elevated 3/4 view for each room (wall-clearance verified at 2.40 m ceiling height).
+const ROOM_VIEWS = {
+  lounge:  { y: 0.72, el: 48, dist: 7.4 }, // target & dir supplied dynamically by styler.roomView('lounge')
+  bed1:    { y: 0.72, el: 48, dist: 7.4 }, // target & dir supplied dynamically by styler.roomView('bed1')
+  bed2:    { y: 0.75, el: 50, dist: 7.6 }, // target & dir supplied dynamically by styler.roomView('bed2')
+  kitchen: { target: [3.32, -0.58], y: 0.72, dir: [-0.28, 0.96],  el: 56, dist: 5.2 },
+  bath:    { target: [-1.11, 4.22], y: 0.60, dir: [0.76, -0.65],  el: 58, dist: 4.6 },
+  ensuite: { target: [-1.05, 2.66], y: 0.60, dir: [-0.86, -0.51], el: 62, dist: 4.4 },
+  hall:    { target: [0.67, 2.25],  y: 0.60, dir: [0.10, 0.995],  el: 50, dist: 6.2 },
+};
 
 function polyBounds(poly) {
   const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
@@ -118,19 +141,37 @@ function polyBounds(poly) {
   return { cx: (Math.min(...xs) + Math.max(...xs)) / 2, cz: (Math.min(...zs) + Math.max(...zs)) / 2, size: Math.max(w, d), min: Math.min(w, d) };
 }
 function focusRoom(id) {
-  if (walker?.isActive()) {
-    walker.goToRoom(id);
+  if (id === 'home') {
+    setView('home');
     return;
   }
   const r = roomById[id];
-  const b = polyBounds(r.poly);
-  const target = new THREE.Vector3(r.label[0], 0.3, r.label[1]);
-  const off = camera.position.clone().sub(controls.target);
-  // look steeply enough to see over the walls into the room
-  const az = Math.atan2(off.x, off.z), polar = THREE.MathUtils.clamp(Math.atan((b.min * 0.4) / state.wallHeight), 0.22, 0.85);
-  const dist = Math.max(5, fitDistance(b.size * 2, b.size * 2));
-  flyTo(new THREE.Vector3(target.x + dist * Math.sin(polar) * Math.sin(az), target.y + dist * Math.cos(polar), target.z + dist * Math.sin(polar) * Math.cos(az)), target);
+  if (!r) return;
+  if (walker?.isActive()) {
+    walker.goToRoom(id);
+    setActiveRoom(id);
+    return;
+  }
+  const spec = ROOM_VIEWS[id];
+  const dyn = styler?.roomView?.(id);
+  if (spec || dyn) {
+    const t2 = dyn?.target ?? spec.target ?? r.label;
+    const d2 = dyn?.dir ?? spec.dir ?? [0.45, 0.89];
+    const target = new THREE.Vector3(t2[0], spec?.y ?? 0.72, t2[1]);
+    const dir = new THREE.Vector3(d2[0], 0, d2[1]).normalize();
+    const el = THREE.MathUtils.degToRad(spec?.el ?? 50);
+    const dist = (spec?.dist ?? 7.5) * THREE.MathUtils.clamp(1.15 / camera.aspect, 1, 1.8);
+    flyTo(target.clone().add(new THREE.Vector3(dir.x * Math.cos(el) * dist, Math.sin(el) * dist, dir.z * Math.cos(el) * dist)), target, 850);
+  } else {
+    const b = polyBounds(r.poly);
+    const target = new THREE.Vector3(r.label[0], 0.3, r.label[1]);
+    const off = camera.position.clone().sub(controls.target);
+    const az = Math.atan2(off.x, off.z), polar = THREE.MathUtils.clamp(Math.atan((b.min * 0.4) / state.wallHeight), 0.22, 0.85);
+    const dist = Math.max(5, fitDistance(b.size * 2, b.size * 2));
+    flyTo(new THREE.Vector3(target.x + dist * Math.sin(polar) * Math.sin(az), target.y + dist * Math.cos(polar), target.z + dist * Math.sin(polar) * Math.cos(az)), target);
+  }
   document.querySelectorAll('[data-view]').forEach((x) => x.classList.remove('active'));
+  setActiveRoom(id);
 }
 
 // ----------------------------------------------------------------- model
@@ -140,6 +181,8 @@ const planMats = Object.fromEntries(plan.rooms.map((r) => [r.id, new THREE.MeshS
 const state = { wallHeight: plan.heights.ceiling, doors: false, doorT: 0, planColours: false, labels: false };
 let flat = null;
 let walker = null;
+// Bedroom 1 decor styles: paint finishes + the styles' rugs/plants must be in place before the flat and furniture are built
+const styler = createStyler({ plan, M, readOnly });
 
 function rebuild() {
   if (flat) { scene.remove(flat.root); disposeFlat(flat.root); }
@@ -329,6 +372,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 
 // -------------------------------------------------------------------- UI
 document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+document.querySelectorAll('#roomBar [data-room-jump]').forEach((b) => b.addEventListener('click', () => focusRoom(b.dataset.roomJump)));
 
 const wh = $('#wallHeight'), whOut = $('#wallHeightOut');
 let rebuildTimer = null;
@@ -354,7 +398,7 @@ bind('#optOverlay', (v) => {
 });
 // room labels let clicks through while furniture is shown, so pieces under a label can still be grabbed
 document.body.classList.add('furniture-on');
-const optFurniture = bind('#optFurniture', (v) => { arranger.setVisible(v); document.body.classList.toggle('furniture-on', v); });
+const optFurniture = bind('#optFurniture', (v) => { arranger.setVisible(v); styler.onVisibility(v); document.body.classList.toggle('furniture-on', v); });
 bind('#optSnap', (v) => arranger.setSnap(v));
 $('#furnReset').addEventListener('click', () => { if (confirm('Put all furniture back where it started? Your moves will be lost.')) arranger.reset(); });
 const flip = (el) => { el.checked = !el.checked; el.dispatchEvent(new Event('change')); };
@@ -425,13 +469,18 @@ $('#notes').innerHTML = `
 
 // GLB download (at the current wall height)
 $('#downloadGlb').addEventListener('click', () => {
-  new GLTFExporter().parse([flat.root, arranger.group], (glb) => {
+  // the evening glow planes are a viewer effect: leave them out of the file
+  const halos = [];
+  for (const root of [arranger.group, ...styler.decorGroups()]) root.traverse((o) => { if (o.userData.isHalo && o.visible) { o.visible = false; halos.push(o); } });
+  const restore = () => halos.forEach((o) => { o.visible = true; });
+  new GLTFExporter().parse([flat.root, arranger.group, ...styler.decorGroups()], (glb) => {
+    restore();
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' }));
     a.download = '2-bedroom-flat.glb';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }, (err) => alert(`Export failed: ${err.message ?? err}`), { binary: true, onlyVisible: true });
+  }, (err) => { restore(); alert(`Export failed: ${err.message ?? err}`); }, { binary: true, onlyVisible: true });
 });
 
 // ------------------------------------------------------------------ loop
@@ -441,6 +490,7 @@ let preWalk = null;
 walker = createWalker({
   scene, camera, renderer, controls, host, plan,
   getFloors: () => flat.floors,
+  onRoomChange: (roomId) => setActiveRoom(roomId),
   onEnter() {
     setMeasuring(false);
     arranger.deselect();
@@ -470,7 +520,9 @@ const arranger = createArranger({
   scene, camera, renderer, controls, host, plan, textures, flyTo, readOnly,
   isBusy: () => measure.active || walker.isActive(), getFlatRoot: () => flat.root, getClip: () => state.wallHeight,
   onSelect: () => { if (walker.isActive()) walker.exit({ flyHome: false }); },
+  build: styler.build, isActive: styler.isActive, onChange: styler.onLayoutChange,
 });
+styler.connect({ scene, camera, controls, renderer, flyTo, walker, arranger, sun, hemi, onViewRoom: setActiveRoom });
 setView('home', true);
 $('#loading').remove();
 
@@ -493,9 +545,10 @@ renderer.setAnimationLoop(() => {
     }
     controls.update();
   }
+  styler.update();
   renderer.render(scene, camera);
   labelRenderer.render(scene, camera);
 });
 
 // handy for debugging from the console
-Object.assign(window, { flatApp: { THREE, scene, camera, controls, plan, state, setView, focusRoom, measure, arranger, walker } });
+Object.assign(window, { flatApp: { THREE, scene, camera, controls, plan, state, setView, focusRoom, measure, arranger, walker, styler } });
